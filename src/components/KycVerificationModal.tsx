@@ -451,9 +451,9 @@ export function KycVerificationModal({
           <div className="px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2 text-[11px] text-slate-600 leading-relaxed">
             <Lock className="w-4 h-4 text-[#0B6E4F] shrink-0 mt-0.5" />
             <span>
-              <strong>حماية عالية للبيانات (القانون 18-07):</strong> يتم فحص صور الوثائق تلقائياً
-              في الذاكرة المؤقتة دون تخزينها على الخوادم أو إظهارها لأي مستخدم آخر، ويُحفظ فقط
-              مرجع مخفي الأرقام بعد التأكد.
+              <strong>حماية عالية لبياناتكم (القانون 18-07):</strong> نفحص صور وثائقكم تلقائياً في
+              الذاكرة المؤقتة ولا نخزّنها على خوادمنا ولا نظهرها لأي مستخدم آخر، ونحفظ فقط مرجعاً
+              مخفي الأرقام بعد التأكد.
             </span>
           </div>
 

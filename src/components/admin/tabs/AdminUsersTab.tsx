@@ -7,6 +7,7 @@ import { Ban, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { formatWilayaLabel } from '../../../data/wilayas';
 import { ManagedUser } from '../../../types/marketplace';
 import { AdminOverviewStats } from '../../../utils/admin';
+import { formatArabicCount } from '../../../utils/arabicGrammar';
 
 export type AdminUserFilter = 'all' | 'pending' | 'verified' | 'blacklisted';
 
@@ -118,7 +119,9 @@ export function AdminUsersTab({
                   <div>
                     ★ {user.ratingAvg.toFixed(1)} ({user.ratingCount})
                   </div>
-                  <div className="text-slate-500 mt-0.5">{user.completedTrips} رحلة</div>
+                  <div className="text-slate-500 mt-0.5">
+                    {formatArabicCount(user.completedTrips, 'trip')}
+                  </div>
                 </td>
                 <td className="py-3.5 px-4 text-xs">
                   <div

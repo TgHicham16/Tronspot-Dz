@@ -94,7 +94,7 @@ export const SEED_LISTINGS: Listing[] = [
     kind: 'freight',
     title: 'نقل خضر مبردة وتمور دقلة نور — شاحنة Frigo',
     description:
-      'نحتاج شاحنة مبردة مضبوطة على 6 درجات مئوية لنقل 9 طن من التمور والخضر الموسمية من طولقة بسكرة نحو سوق الجملة بالكاليتوس.',
+      'نحتاج شاحنة مبردة مضبوطة على 6 درجات مئوية لنقل 9 أطنان من التمور والخضر الموسمية من طولقة بسكرة نحو سوق الجملة بالكاليتوس.',
     originWilayaCode: '07',
     originCommune: 'طولقة',
     destinationWilayaCode: '16',
@@ -120,7 +120,7 @@ export const SEED_LISTINGS: Listing[] = [
     kind: 'freight',
     title: 'نقل سيراميك ومواد بناء من البويرة إلى قسنطينة',
     description:
-      '18 طن من السيراميك المعبأ على طبليات خشبية متينة، مطلوب شاحنة باطو (Plateau) بحبال تثبيت جيدة. الانطلاق صباح غد.',
+      '18 طناً من السيراميك المعبأ على طبليات خشبية متينة، مطلوب شاحنة باطو (Plateau) بحبال تثبيت جيدة. الانطلاق صباح غد.',
     originWilayaCode: '10',
     originCommune: 'البويرة',
     destinationWilayaCode: '25',
@@ -170,7 +170,7 @@ export const SEED_LISTINGS: Listing[] = [
     ownerVerified: true,
     ownerRating: 5.0,
     kind: 'empty_return',
-    title: 'روطور فارغ: شاحنة 10 طن عائدة من وهران إلى المسيلة',
+    title: 'روطور فارغ: شاحنة 10 أطنان عائدة من وهران إلى المسيلة',
     description:
       'أكملت التفريغ في ميناء وهران وسأعود فارغاً غداً الساعة 07:00 صباحاً مروراً بغليزان والشلف والبليدة نحو المسيلة. سعر مخفض جداً للروطور.',
     originWilayaCode: '31',
@@ -196,7 +196,7 @@ export const SEED_LISTINGS: Listing[] = [
     ownerVerified: true,
     ownerRating: 4.9,
     kind: 'empty_return',
-    title: 'روطور فارغ من المسيلة نحو سطيف وبجاية — Frigo 6 طن',
+    title: 'روطور فارغ من المسيلة نحو سطيف وبجاية — Frigo 6 أطنان',
     description:
       'شاحنة مبردة نظيفة ومجهزة متواجدة حالياً وسط المسيلة، متجه فارغاً نحو العلمة وسطيف ثم بجاية مساء اليوم. أقبل الحمولة الكاملة أو الجزئية.',
     originWilayaCode: '28',
@@ -224,7 +224,7 @@ export const SEED_LISTINGS: Listing[] = [
     kind: 'empty_return',
     title: 'روطور فارغ: سيمي رومورك من الجزائر إلى الجلفة مروراً بالمسيلة',
     description:
-      'متواجد في الرويبة بالجزائر العاصمة وراجع غداً نحو الجلفة وبوسعادة، حمولة متاحة حتى 24 طن مع إمكانية التوقف في البويرة أو المسيلة.',
+      'متواجد في الرويبة بالجزائر العاصمة وراجع غداً نحو الجلفة وبوسعادة، حمولة متاحة حتى 24 طناً مع إمكانية التوقف في البويرة أو المسيلة.',
     originWilayaCode: '16',
     originCommune: 'الرويبة',
     destinationWilayaCode: '17',
@@ -548,7 +548,7 @@ export const SEED_REPORTS: ReportRecord[] = [
     targetListingId: 'seed-oran-msila-05',
     targetUserId: 'seed-shipper-oran',
     reason: 'fake_listing',
-    details: 'الوزن المذكور 2.2 طن لكن عند التواصل تبين أن الشحنة تفوق 5 طن.',
+    details: 'الوزن المذكور 2.2 طن لكن عند التواصل تبين أن الشحنة تفوق 5 أطنان.',
     status: 'open',
     createdAt: '2026-12-16T08:30:00.000Z',
   },

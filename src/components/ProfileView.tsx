@@ -20,6 +20,7 @@ import {
   UserRole,
 } from '../types/marketplace';
 import { formatRelativeArabicTime, maskPhoneNumber } from '../utils/logistics';
+import { formatArabicCount } from '../utils/arabicGrammar';
 
 interface ProfileViewProps {
   profile: UserPublicProfile;
@@ -116,8 +117,8 @@ export function ProfileView({
                 <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                 {profile.ratingAvg.toFixed(1)}
               </div>
-              <div className="text-[11px] text-slate-50 tabular-nums">
-                <span className="text-slate-500">{profile.ratingCount} تقييم</span>
+              <div className="text-[11px] text-slate-500 tabular-nums">
+                <span>{formatArabicCount(profile.ratingCount, 'rating')}</span>
               </div>
             </div>
           </div>
@@ -126,7 +127,7 @@ export function ProfileView({
             <div>
               <dt className="text-slate-500">الرحلات المنجزة</dt>
               <dd className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
-                {profile.completedTrips}
+                {formatArabicCount(profile.completedTrips, 'trip')}
               </dd>
             </div>
             <div>
@@ -183,13 +184,13 @@ export function ProfileView({
             <span>حماية البيانات (القانون 18-07)</span>
           </div>
           <p>
-            رقم هاتفك (<span className="font-mono tabular-nums" dir="ltr">{maskPhoneNumber(privateContact.phone)}</span>) محفوظ في
-            مساحة خاصة مشفرة لا يطلع عليها أي مستخدم آخر إلا عندما تضغط بنفسك على زر{' '}
+            نحفظ رقم هاتفك (<span className="font-mono tabular-nums" dir="ltr">{maskPhoneNumber(privateContact.phone)}</span>) في
+            مساحة خاصة مشفّرة لا يطلع عليها أي مستخدم آخر إلا عندما تضغط بنفسك على زر{' '}
             <strong>«مشاركة رقمي»</strong> داخل محادثة محددة.
           </p>
           <p>
-            Transport Dz منصة إعلانات ووساطة تقنية فقط، ولا تتحمل مسؤولية الاتفاقات المالية أو
-            سلامة البضائع.
+            نحن في Transport Dz نعمل كمنصة إعلانات ووساطة تقنية فقط، ولا نتدخل في الاتفاقات
+            المالية أو الدفع ولا نضمن سلامة البضائع.
           </p>
           <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
             <button
@@ -422,7 +423,7 @@ export function ProfileView({
             <span className="text-xs text-slate-500">تقييمات من عمليات مؤكدة فقط</span>
           </div>
           {ratings.length === 0 ? (
-            <p className="text-sm text-slate-500">لم تستلم تقييمات بعد.</p>
+            <p className="text-sm text-slate-500">لم تتلقّ تقييمات بعد.</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {ratings.slice(0, 6).map((r) => (

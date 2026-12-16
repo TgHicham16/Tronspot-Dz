@@ -1,4 +1,5 @@
 import { getWilayaByCode } from '../data/wilayas';
+import { formatArabicCount } from './arabicGrammar';
 import {
   Conversation,
   FIELD_LIMITS,
@@ -283,10 +284,10 @@ export function formatRelativeArabicTime(isoDate: string, nowMs = Date.now()): s
   const diffMs = Math.max(0, nowMs - new Date(isoDate).getTime());
   const mins = Math.floor(diffMs / 60000);
   if (mins < 2) return 'الآن';
-  if (mins < 60) return `منذ ${mins} د`;
+  if (mins < 60) return `منذ ${formatArabicCount(mins, 'minute')}`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `منذ ${hours} سا`;
+  if (hours < 24) return `منذ ${formatArabicCount(hours, 'hour')}`;
   const days = Math.floor(hours / 24);
   if (days === 1) return 'أمس';
-  return `منذ ${days} أيام`;
+  return `منذ ${formatArabicCount(days, 'day')}`;
 }

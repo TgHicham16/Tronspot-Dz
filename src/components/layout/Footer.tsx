@@ -16,8 +16,8 @@ export function Footer({ onOpenLegalModal }: FooterProps) {
         <div className="space-y-1.5">
           <BrandLogo size="sm" showSubtitle={false} />
           <p>
-            منصة إعلانات ووساطة تقنية لنقل البضائع عبر 58 ولاية — لا تتدخل المنصة في الأسعار أو
-            الدفع ولا تضمن البضائع (القانون 18-05 والقانون 18-07).
+            نعمل كمنصة إعلانات ووساطة تقنية لنقل البضائع عبر 58 ولاية — لا نتدخل في الأسعار أو
+            الدفع ولا نضمن البضائع (القانون 18-05 والقانون 18-07).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">

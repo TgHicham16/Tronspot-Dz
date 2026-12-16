@@ -7,6 +7,7 @@ import { EyeOff, RotateCcw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { formatWilayaLabel } from '../../../data/wilayas';
 import { Listing, ListingStatus, TRUCK_TYPE_MAP } from '../../../types/marketplace';
 import { formatDzd } from '../../../utils/logistics';
+import { formatArabicTons } from '../../../utils/arabicGrammar';
 
 const LISTING_STATUS_LABELS: Record<ListingStatus, { label: string; color: string }> = {
   open: { label: 'مفتوح', color: 'text-[#0B6E4F]' },
@@ -118,7 +119,7 @@ export function AdminListingsTab({
                     </div>
                     <div className="text-slate-500 mt-0.5">
                       {item.kind === 'empty_return' ? 'روطور فارغ' : 'طلب بضاعة'} ·{' '}
-                      {TRUCK_TYPE_MAP[item.truckType].shortAr} ({item.weightTons} طن)
+                      {TRUCK_TYPE_MAP[item.truckType].shortAr} ({formatArabicTons(item.weightTons)})
                     </div>
                   </td>
                   <td className="py-3 px-4 font-mono tabular-nums text-xs font-semibold text-slate-900 whitespace-nowrap">

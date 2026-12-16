@@ -5,6 +5,7 @@
 import { formatWilayaLabel } from '../../../data/wilayas';
 import { AuditLogEntry } from '../../../types/marketplace';
 import { AdminOverviewStats } from '../../../utils/admin';
+import { formatArabicCount } from '../../../utils/arabicGrammar';
 
 interface AdminOverviewTabProps {
   stats: AdminOverviewStats;
@@ -42,7 +43,7 @@ export function AdminOverviewTab({
             {stats.openListingsCount}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            منها {stats.emptyReturnOpenCount} روطور فارغ
+            منها {formatArabicCount(stats.emptyReturnOpenCount, 'trip')} روطور فارغ
           </p>
         </div>
 
@@ -100,7 +101,9 @@ export function AdminOverviewTab({
                 <div key={w.code} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-800">{formatWilayaLabel(w.code)}</span>
-                    <span className="font-mono tabular-nums text-slate-500">{w.count} إعلان</span>
+                    <span className="font-mono tabular-nums text-slate-500">
+                      {formatArabicCount(w.count, 'listing')}
+                    </span>
                   </div>
                   <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div className="h-full bg-[#0B6E4F] rounded-full" style={{ width: `${pct}%` }} />

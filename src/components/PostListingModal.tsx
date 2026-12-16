@@ -352,8 +352,9 @@ export function PostListingModal({
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
               <Lock className="w-4 h-4 text-[#0B6E4F] shrink-0 mt-0.5" />
               <p>
-                رقم هاتفك <strong>لا يظهر أبداً في الإعلان العام</strong> لحماية خصوصيتك. تذكير:
-                Transport Dz وسيط تقني للتواصل فقط ولا يتدخل في السعر أو الدفع أو ضمان البضاعة.
+                نحفظ رقم هاتفك مخفياً <strong>ولا يظهر أبداً في الإعلان العام</strong> لحماية
+                خصوصيتك. تذكير: نحن في Transport Dz نعمل كوسيط تقني للتواصل فقط، ولا نتدخل في
+                السعر أو الدفع أو ضمان البضاعة.
               </p>
             </div>
 

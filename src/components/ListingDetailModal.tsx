@@ -19,6 +19,7 @@ import {
   formatRelativeArabicTime,
   ListingWithDistance,
 } from '../utils/logistics';
+import { formatArabicCount, formatArabicTons } from '../utils/arabicGrammar';
 import { VehicleBrandStamp } from './brand/BrandLogo';
 
 interface ListingDetailModalProps {
@@ -179,7 +180,7 @@ export function ListingDetailModal({
             <div>
               <dt className="text-xs text-slate-500">الوزن / الحمولة</dt>
               <dd className="font-semibold text-slate-900 mt-0.5 tabular-nums">
-                {listing.weightTons} طن
+                {formatArabicTons(listing.weightTons)}
               </dd>
             </div>
             <div>
@@ -215,7 +216,7 @@ export function ListingDetailModal({
                   {listing.ownerRating.toFixed(1)}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{listing.offersCount} عروض خاصة مقدمة</span>
+                <span>{formatArabicCount(listing.offersCount, 'offer')}</span>
               </div>
             </div>
             <div className="text-left">
@@ -347,8 +348,9 @@ export function ListingDetailModal({
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2 text-xs text-slate-600">
                 <ShieldCheck className="w-4 h-4 text-[#0B6E4F] shrink-0 mt-0.5" />
                 <span>
-                  إخلاء مسؤولية: Transport Dz منصة وساطة تقنية فقط؛ لا علاقة لها بالتسعير أو الدفع
-                  أو ضمان البضاعة. يمكنك مشاركة رقم الهاتف داخل المحادثة بعد التفاهم المبدئي.
+                  إخلاء مسؤولية: نحن في Transport Dz نعمل كمنصة وساطة تقنية فقط؛ لا نتدخل في
+                  التسعير أو الدفع ولا نضمن البضاعة. يمكنك مشاركة رقم الهاتف داخل المحادثة بعد
+                  التفاهم المبدئي.
                 </span>
               </div>
 

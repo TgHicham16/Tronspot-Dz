@@ -66,7 +66,7 @@ export function LegalComplianceModal({
         phone: privateContact.phone,
         email: privateContact.email || '',
         maskedDocumentReference: privateContact.idDocReference || '',
-        storedDocumentPhotos: 'NONE — Zero-Retention (لا يتم تخزين صور الوثائق)',
+        storedDocumentPhotos: 'NONE — Zero-Retention (لا نخزّن صور الوثائق)',
       },
     };
 
@@ -163,11 +163,11 @@ export function LegalComplianceModal({
             <div className="space-y-4" data-testid="legal-privacy-section">
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 leading-relaxed space-y-1">
                 <p className="font-bold">
-                  التزام Transport Dz بالقانون الجزائري رقم 18-07 المؤرخ في 10 جوان 2018 (ANPDP)
+                  التزامنا في Transport Dz بالقانون الجزائري رقم 18-07 المؤرخ في 10 جوان 2018 (ANPDP)
                 </p>
                 <p>
-                  صُمّمت المنصة وفق مبدأ «الخصوصية بالتصميم»: أرقام الهواتف معزولة ومخفية افتراضياً،
-                  وصور بطاقة التعريف الوطنية والكارت غريز تُفحص آلياً في الذاكرة المؤقتة دون تخزينها
+                  صمّمنا المنصة وفق مبدأ «الخصوصية بالتصميم»: نعزل أرقام الهواتف ونخفيها افتراضياً،
+                  ونفحص صور بطاقة التعريف الوطنية والكارت غريز آلياً في الذاكرة المؤقتة دون تخزينها
                   أو كشفها للغير.
                 </p>
               </div>
@@ -202,11 +202,11 @@ export function LegalComplianceModal({
             <div className="space-y-4" data-testid="legal-terms-section">
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed space-y-1">
                 <p className="font-bold">
-                  تنبيه قانوني جوهري: Transport Dz وسيط تقني فقط (القانون 18-05 والقانون المدني)
+                  تنبيه قانوني جوهري: نحن في Transport Dz نعمل كوسيط تقني فقط (القانون 18-05 والقانون المدني)
                 </p>
                 <p>
-                  لا تتدخل المنصة في تسعير الرحلات ولا في تحصيل الأموال ولا تقدم أي ضمان مالي أو
-                  تأميني على البضائع أو الشاحنات. يتم الاتفاق والدفع والتسليم مباشرة بين الطرفين.
+                  لا نتدخل في تسعير الرحلات ولا في تحصيل الأموال ولا نقدم أي ضمان مالي أو تأميني
+                  على البضائع أو الشاحنات. يتم الاتفاق والدفع والتسليم مباشرة بين الطرفين.
                 </p>
               </div>
 

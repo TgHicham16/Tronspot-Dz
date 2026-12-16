@@ -15,6 +15,7 @@ import {
   getPendingMandatoryRatings,
   ListingWithDistance,
 } from './utils/logistics';
+import { formatArabicCount } from './utils/arabicGrammar';
 import { ActiveTab, Header } from './components/Header';
 import { ListingCard } from './components/ListingCard';
 import { MarketplaceHero } from './components/feed/MarketplaceHero';
@@ -291,7 +292,7 @@ export default function App() {
                 <p className="text-xs text-slate-500 tabular-nums flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#0B6E4F]" />
                   <span>
-                    {visibleListings.length} إعلان{' '}
+                    {formatArabicCount(visibleListings.length, 'listing')}{' '}
                     {proximityRadiusKm !== null
                       ? `ضمن محيط ${proximityRadiusKm} كم من ${formatWilayaLabel(store.profile.currentWilayaCode)}`
                       : 'عبر التراب الوطني'}

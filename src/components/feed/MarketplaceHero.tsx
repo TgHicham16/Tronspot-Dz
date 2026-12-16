@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Lock, LogIn, ShieldCheck, Star, Truck } from 'lucide-react';
 import { formatWilayaLabel } from '../../data/wilayas';
+import { formatArabicCount } from '../../utils/arabicGrammar';
 import { VehicleBrandStamp } from '../brand/BrandLogo';
 
 const HERO_IMAGE = '/src/assets/images/hero_transport_dz_1797449648119.jpg';
@@ -114,7 +115,7 @@ export function MarketplaceHero({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0B6E4F]" />
-            وسيط تقني فقط — لا تدخل في الدفع
+            نعمل كوسيط تقني فقط — لا نتدخل في الأسعار أو الدفع
           </span>
         </div>
       </div>
@@ -139,7 +140,7 @@ export function MarketplaceHero({
         <div className="absolute bottom-4 right-4 left-4 text-white flex items-center justify-between gap-3 text-xs">
           <span>تغطية جغرافية دقيقة لـ 58 ولاية</span>
           <span className="font-mono tabular-nums text-emerald-200 font-semibold">
-            {nearbyCount} إعلان قريب من {formatWilayaLabel(currentWilayaCode)}
+            {formatArabicCount(nearbyCount, 'nearby_listing')} من {formatWilayaLabel(currentWilayaCode)}
           </span>
         </div>
       </div>

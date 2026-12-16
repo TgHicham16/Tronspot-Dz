@@ -15,6 +15,7 @@ import {
   formatRelativeArabicTime,
   ListingWithDistance,
 } from '../utils/logistics';
+import { formatArabicTons } from '../utils/arabicGrammar';
 import { VehicleBrandStamp } from './brand/BrandLogo';
 
 interface ListingCardProps {
@@ -96,7 +97,7 @@ export function ListingCard({ listing, onSelect }: ListingCardProps) {
           </span>
           <span aria-hidden="true" className="text-slate-300">·</span>
           <span className="tabular-nums font-medium text-slate-800">
-            {listing.weightTons} طن
+            {formatArabicTons(listing.weightTons)}
           </span>
           <span aria-hidden="true" className="text-slate-300">·</span>
           <span className="inline-flex items-center gap-1 tabular-nums">
