@@ -172,14 +172,21 @@ export async function verifyAlgerianDocuments(
     });
   }
 
+  const safeDisplayName = input.displayName.replace(/[\r\n"<>`]+/g, ' ').trim().slice(0, 60);
+  const safeWilayaCode = input.wilayaCode.replace(/[^0-9]/g, '').slice(0, 2);
+  const safePlatePrefix = (input.truckPlatePrefix || '')
+    .replace(/[\r\n"<>`]+/g, ' ')
+    .trim()
+    .slice(0, 20);
+
   const instructionText = requiresCarteGrise
     ? `You are verifying onboarding documents for an Algerian freight carrier/driver on Transport Dz.
 Image 1 MUST be an Algerian National Identity Card (بطاقة التعريف الوطنية - CNI).
 Image 2 MUST be an Algerian Vehicle Registration Card (البطاقة الرمادية / Carte Grise / بطاقة ترقيم المركبة).
 Submitted account details:
-- Name: "${input.displayName.trim()}"
-- Declared Wilaya Code: "${input.wilayaCode}"
-- Declared Plate Prefix: "${(input.truckPlatePrefix || '').trim()}"
+- Name: "${safeDisplayName}"
+- Declared Wilaya Code: "${safeWilayaCode}"
+- Declared Plate Prefix: "${safePlatePrefix}"
 
 Inspect both images strictly:
 1. Reject random photos, selfies, screenshots of blank screens, or unrelated objects with low confidence (<30) and isAuthenticDocument=false.
@@ -189,8 +196,8 @@ Inspect both images strictly:
     : `You are verifying onboarding identity for an Algerian freight shipper/merchant on Transport Dz.
 Image 1 MUST be an Algerian National Identity Card (بطاقة التعريف الوطنية - CNI).
 Submitted account details:
-- Name: "${input.displayName.trim()}"
-- Declared Wilaya Code: "${input.wilayaCode}"
+- Name: "${safeDisplayName}"
+- Declared Wilaya Code: "${safeWilayaCode}"
 
 Inspect Image 1 strictly:
 1. Reject random photos, unrelated objects, or unreadable blur with low confidence (<30) and isAuthenticDocument=false.

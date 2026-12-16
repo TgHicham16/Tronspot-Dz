@@ -6,6 +6,7 @@ import {
   Listing,
   ListingKind,
   TruckType,
+  UserRole,
 } from '../types/marketplace';
 
 export interface ListingFilterOptions {
@@ -129,7 +130,112 @@ export function filterAndSortListings(
       const distA = a.distanceFromUserKm ?? Number.MAX_SAFE_INTEGER;
       const distB = b.distanceFromUserKm ?? Number.MAX_SAFE_INTEGER;
       if (distA !== distB) return distA - distB;
+    } else {
+      const vipDiff = Number(Boolean(b.ownerVip)) - Number(Boolean(a.ownerVip));
+      if (vipDiff !== 0) return vipDiff;
     }
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+}
+
+/**
+ * Only drivers (`carrier`) or dual accounts (`both`) can activate/publish «الروتور فارغ».
+ * Shippers/companies are blocked from posting in Empty Return so it is never abused to undercut rates.
+ */
+export function canUserPostEmptyReturn(role: UserRole): boolean {
+  return role === 'carrier' || role === 'both';
+}
+
+export interface ReturnRouteSearchOptions {
+  driverOriginWilayaCode: string;
+  driverDestinationWilayaCode: string;
+  maxDetourKm: number;
+  truckType: TruckType | 'all';
+}
+
+export interface ReturnRouteMatch extends ListingWithDistance {
+  detourKm: number;
+  matchQuality: 'exact' | 'on_route';
+}
+
+/**
+ * Computes the extra detour distance (km) a returning driver would incur
+ * by picking up a freight load on their way from `driverOriginCode` to `driverDestCode`.
+ * Returns `0` for an exact same-corridor match and automatically penalizes opposite-direction loads.
+ */
+export function computeReturnCorridorDetourKm(
+  driverOriginCode: string,
+  driverDestCode: string,
+  loadOriginCode: string,
+  loadDestCode: string
+): number | null {
+  const directKm = distanceBetweenWilayasKm(driverOriginCode, driverDestCode);
+  const toPickupKm = distanceBetweenWilayasKm(driverOriginCode, loadOriginCode);
+  const loadTripKm = distanceBetweenWilayasKm(loadOriginCode, loadDestCode);
+  const dropToHomeKm = distanceBetweenWilayasKm(loadDestCode, driverDestCode);
+
+  if (
+    directKm === null ||
+    toPickupKm === null ||
+    loadTripKm === null ||
+    dropToHomeKm === null
+  ) {
+    return null;
+  }
+
+  return Math.max(0, toPickupKm + loadTripKm + dropToHomeKm - directKm);
+}
+
+/**
+ * Scans open shipper freight requests (`kind === 'freight'`) and returns those
+ * lying along the driver's return corridor within `maxDetourKm`, sorted by least detour.
+ */
+export function findFreightAlongReturnRoute(
+  listings: Listing[],
+  options: ReturnRouteSearchOptions
+): ReturnRouteMatch[] {
+  const { driverOriginWilayaCode, driverDestinationWilayaCode, maxDetourKm, truckType } = options;
+  if (
+    !driverOriginWilayaCode ||
+    !driverDestinationWilayaCode ||
+    driverOriginWilayaCode === driverDestinationWilayaCode
+  ) {
+    return [];
+  }
+
+  const matches: ReturnRouteMatch[] = [];
+  for (const item of listings) {
+    if (item.kind !== 'freight' || item.status !== 'open') continue;
+    if (truckType !== 'all' && item.truckType !== truckType) continue;
+
+    const detourKm = computeReturnCorridorDetourKm(
+      driverOriginWilayaCode,
+      driverDestinationWilayaCode,
+      item.originWilayaCode,
+      item.destinationWilayaCode
+    );
+    if (detourKm === null || detourKm > maxDetourKm) continue;
+
+    const distanceFromUserKm = distanceBetweenWilayasKm(
+      driverOriginWilayaCode,
+      item.originWilayaCode
+    );
+    const routeDistanceKm = distanceBetweenWilayasKm(
+      item.originWilayaCode,
+      item.destinationWilayaCode
+    );
+
+    matches.push({
+      ...item,
+      distanceFromUserKm,
+      routeDistanceKm,
+      detourKm,
+      matchQuality: detourKm <= 20 ? 'exact' : 'on_route',
+    });
+  }
+
+  return matches.sort((a, b) => {
+    if (a.detourKm !== b.detourKm) return a.detourKm - b.detourKm;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 }

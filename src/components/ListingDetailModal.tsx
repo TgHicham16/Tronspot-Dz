@@ -27,6 +27,7 @@ interface ListingDetailModalProps {
   isOwnListing: boolean;
   pendingRatingConv: Conversation | null;
   publisherRatings: RatingRecord[];
+  listingDisclaimer?: string;
   onClose: () => void;
   onSubmitOffer: (
     listing: ListingWithDistance,
@@ -42,6 +43,7 @@ export function ListingDetailModal({
   isOwnListing,
   pendingRatingConv,
   publisherRatings,
+  listingDisclaimer,
   onClose,
   onSubmitOffer,
   onOpenReport,
@@ -85,7 +87,7 @@ export function ListingDetailModal({
         <div className="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-4 z-10">
           <div className="text-xs text-slate-500 flex items-center gap-2">
             <span className={isEmptyReturn ? 'text-amber-700 font-semibold' : 'text-[#0B6E4F] font-semibold'}>
-              {isEmptyReturn ? 'رحلة روطور فارغ' : 'طلب نقل بضاعة'}
+              {isEmptyReturn ? 'رحلة روتور فارغ' : 'طلب نقل بضاعة'}
             </span>
             <span aria-hidden="true">·</span>
             <span>{formatRelativeArabicTime(listing.createdAt)}</span>
@@ -348,9 +350,9 @@ export function ListingDetailModal({
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-start gap-2 text-xs text-slate-600">
                 <ShieldCheck className="w-4 h-4 text-[#0B6E4F] shrink-0 mt-0.5" />
                 <span>
-                  إخلاء مسؤولية: نحن في Transport Dz نعمل كمنصة وساطة تقنية فقط؛ لا نتدخل في
-                  التسعير أو الدفع ولا نضمن البضاعة. يمكنك مشاركة رقم الهاتف داخل المحادثة بعد
-                  التفاهم المبدئي.
+                  إخلاء مسؤولية:{' '}
+                  {listingDisclaimer ||
+                    'نحن في Transport Dz نعمل كمنصة وساطة تقنية فقط؛ لا نتدخل في التسعير أو الدفع ولا نضمن البضاعة. يمكنك مشاركة رقم الهاتف داخل المحادثة بعد التفاهم المبدئي.'}
                 </span>
               </div>
 

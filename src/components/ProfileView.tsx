@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BadgeCheck,
   CheckCircle2,
+  Crown,
   Lock,
   LogIn,
   LogOut,
@@ -30,6 +31,7 @@ interface ProfileViewProps {
   ratings: RatingRecord[];
   onOpenAuthModal: () => void;
   onOpenKycModal: () => void;
+  onOpenVipModal?: () => void;
   onOpenLegalModal: (tab: 'privacy_18_07' | 'terms_algeria' | 'user_rights') => void;
   onLogout: () => void;
   onSaveProfile: (updates: {
@@ -53,6 +55,7 @@ export function ProfileView({
   ratings,
   onOpenAuthModal,
   onOpenKycModal,
+  onOpenVipModal,
   onOpenLegalModal,
   onLogout,
   onSaveProfile,
@@ -141,6 +144,31 @@ export function ProfileView({
               </dd>
             </div>
           </dl>
+
+          {/* VIP Tier Card (Granted Exclusively by Director) */}
+          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                <Crown className="w-4 h-4 text-amber-600" />
+                <span>عضوية VIP</span>
+              </span>
+              <span className="text-[10px] font-bold text-amber-800">
+                {profile.vipStatus === 'active' ? 'مُفعّلة من الإدارة' : 'تُمنح من الإدارة فقط'}
+              </span>
+            </div>
+            <p className="text-[11px] text-amber-950/85 leading-relaxed">
+              منفصلة عن التوثيق والنجوم — يمنحها المدير العام حصرياً للشركاء المعتمدين.
+            </p>
+            {onOpenVipModal && (
+              <button
+                type="button"
+                onClick={onOpenVipModal}
+                className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition-colors"
+              >
+                تفاصيل شارة VIP
+              </button>
+            )}
+          </div>
 
           <div className="pt-3 border-t border-slate-100 space-y-2.5">
             {isCloudMode ? (

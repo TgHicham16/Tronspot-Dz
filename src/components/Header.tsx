@@ -11,13 +11,16 @@ import {
   User,
 } from 'lucide-react';
 import { formatWilayaLabel } from '../data/wilayas';
+import { WorkspaceViewMode } from '../types/marketplace';
 import { formatDzd, ListingWithDistance } from '../utils/logistics';
+import { WORKSPACE_THEMES } from '../utils/workspaceTheme';
 import { BrandLogo } from './brand/BrandLogo';
 
 export type ActiveTab = 'freight' | 'empty_return' | 'messages' | 'profile' | 'admin';
 
 interface HeaderProps {
   activeTab: ActiveTab;
+  workspaceMode?: WorkspaceViewMode;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenPostModal: () => void;
   pendingRatingsCount: number;
@@ -30,6 +33,7 @@ interface HeaderProps {
 
 export function Header({
   activeTab,
+  workspaceMode = 'carrier',
   onSelectTab,
   onOpenPostModal,
   conversationsCount,
@@ -38,6 +42,7 @@ export function Header({
   onSelectAlertListing,
   showAdminTab = true,
 }: HeaderProps) {
+  const theme = WORKSPACE_THEMES[workspaceMode];
   const [alertsOpen, setAlertsOpen] = useState(false);
   const alertsRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +60,7 @@ export function Header({
 
   const baseNavItems: { id: ActiveTab; label: string; mobileLabel: string; icon: typeof Package }[] = [
     { id: 'freight', label: 'البضائع', mobileLabel: 'البضائع', icon: Package },
-    { id: 'empty_return', label: 'الروطور فارغ', mobileLabel: 'روطور فارغ', icon: Repeat },
+    { id: 'empty_return', label: 'الروتور فارغ', mobileLabel: 'روتور فارغ', icon: Repeat },
     { id: 'messages', label: 'المحادثات', mobileLabel: 'المحادثات', icon: MessageSquare },
     { id: 'profile', label: 'ملفي', mobileLabel: 'ملفي', icon: User },
   ];
@@ -66,15 +71,15 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+      <header className={`sticky top-0 z-30 bg-white/95 backdrop-blur-md ${theme.headerBorderClass} transition-colors`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4 sm:gap-6">
-          {/* Zone 1: Official Transport Dz Brand Emblem + Wordmark */}
+          {/* Zone 1: Official Transport Dz Brand Emblem + BETA Wordmark */}
           <button
             type="button"
             onClick={() => onSelectTab('freight')}
             className="whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6E4F] rounded-lg"
           >
-            <BrandLogo size="sm" showSubtitle={false} />
+            <BrandLogo size="sm" showSubtitle={false} showBeta accentVariant={workspaceMode} />
           </button>
 
           {/* Zone 2: Clean single-line navigation links (Desktop) */}
@@ -168,7 +173,7 @@ export function Header({
                                   : 'text-[#0B6E4F] font-semibold'
                               }
                             >
-                              {item.kind === 'empty_return' ? 'روطور فارغ قريب' : 'بضاعة قريبة منك'}
+                              {item.kind === 'empty_return' ? 'روتور فارغ قريب' : 'بضاعة قريبة منك'}
                             </span>
                             <span className="font-mono tabular-nums text-slate-500">
                               {item.distanceFromUserKm === 0

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canUserPostEmptyReturn,
   canUserPostOrBid,
+  computeReturnCorridorDetourKm,
   computeUpdatedRating,
   distanceBetweenWilayasKm,
   filterAndSortListings,
+  findFreightAlongReturnRoute,
   maskPhoneNumber,
   validateListingInput,
   validateOfferInput,
@@ -88,7 +91,7 @@ const sampleListings: Listing[] = [
     ownerVerified: true,
     ownerRating: 4.9,
     kind: 'empty_return',
-    title: 'روطور فارغ من وهران نحو المسيلة',
+    title: 'روتور فارغ من وهران نحو المسيلة',
     description: 'شاحنة 10 طن فارغة راجعة غداً صباحاً بسعر مخفض.',
     originWilayaCode: '31',
     destinationWilayaCode: '28',
@@ -225,4 +228,34 @@ test('validators reject invalid inputs and accept valid inputs', () => {
   assert.equal(validateOfferInput(24000, 'متوفر غداً صباحاً').valid, true);
   assert.equal(validateRatingInput(0, 'جيد').valid, false);
   assert.equal(validateRatingInput(5, 'سائق محترم وملتزم بالموعد').valid, true);
+});
+
+test('canUserPostEmptyReturn restricts empty return feature strictly to drivers and dual accounts', () => {
+  assert.equal(canUserPostEmptyReturn('carrier'), true);
+  assert.equal(canUserPostEmptyReturn('both'), true);
+  assert.equal(canUserPostEmptyReturn('shipper'), false);
+});
+
+test('findFreightAlongReturnRoute matches shipper freight along driver return corridor and rejects opposite-direction loads', () => {
+  // Exact match: driver returning M'Sila (28) -> Algiers (16) finds l-msila (28 -> 16) with 0 km detour
+  assert.equal(computeReturnCorridorDetourKm('28', '16', '28', '16'), 0);
+
+  // Corridor match: driver returning M'Sila (28) -> Constantine (25) passes near BBA (34) -> Setif (19)
+  const corridorMatches = findFreightAlongReturnRoute(sampleListings, {
+    driverOriginWilayaCode: '28',
+    driverDestinationWilayaCode: '25',
+    maxDetourKm: 100,
+    truckType: 'all',
+  });
+  assert.ok(corridorMatches.some((m) => m.id === 'l-bba'));
+  assert.ok(!corridorMatches.some((m) => m.id === 'l-empty')); // never returns empty_return listings
+
+  // Opposite direction: driver returning Algiers (16) -> M'Sila (28) should NOT match M'Sila (28) -> Algiers (16)
+  const oppositeMatches = findFreightAlongReturnRoute(sampleListings, {
+    driverOriginWilayaCode: '16',
+    driverDestinationWilayaCode: '28',
+    maxDetourKm: 100,
+    truckType: 'all',
+  });
+  assert.ok(!oppositeMatches.some((m) => m.id === 'l-msila'));
 });

@@ -16,6 +16,8 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  ShieldCheck,
+  Type,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -38,8 +40,18 @@ import { AdminListingsTab } from './tabs/AdminListingsTab';
 import { AdminUserFilter, AdminUsersTab } from './tabs/AdminUsersTab';
 import { AdminReportsTab } from './tabs/AdminReportsTab';
 import { AdminSettingsTab } from './tabs/AdminSettingsTab';
+import { AdminContentTab } from './tabs/AdminContentTab';
+import { AdminScannerTab } from './tabs/AdminScannerTab';
 
-type AdminSection = 'overview' | 'team' | 'listings' | 'users' | 'reports' | 'settings';
+type AdminSection =
+  | 'overview'
+  | 'content'
+  | 'scanner'
+  | 'team'
+  | 'listings'
+  | 'users'
+  | 'reports'
+  | 'settings';
 
 export interface AdminDashboardProps {
   listings: Listing[];
@@ -67,6 +79,10 @@ export interface AdminDashboardProps {
   onUpdateUserVerification: (
     uid: string,
     status: 'verified' | 'none'
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateUserVip: (
+    uid: string,
+    grantVip: boolean
   ) => Promise<{ ok: boolean; error?: string }>;
   onToggleUserSuspension: (
     uid: string,
@@ -114,6 +130,7 @@ export function AdminDashboard({
   onModerateListingStatus,
   onDeleteListingAdmin,
   onUpdateUserVerification,
+  onUpdateUserVip,
   onToggleUserSuspension,
   onResolveReport,
   onUpdatePlatformSettings,
@@ -139,6 +156,7 @@ export function AdminDashboard({
     count?: number;
   }[] = [
     { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
+    { id: 'content', label: 'نصوص التطبيق والمحتوى', icon: Type },
     { id: 'team', label: 'فريق المشروع', icon: Users, count: stats.activeTeamCount },
     { id: 'listings', label: 'مراقبة الإعلانات', icon: Package, count: listings.length },
     {
@@ -153,6 +171,7 @@ export function AdminDashboard({
       icon: FileWarning,
       count: stats.openReportsCount,
     },
+    { id: 'scanner', label: 'أمان Scanner TG', icon: ShieldCheck },
     { id: 'settings', label: 'الإعدادات والسجل', icon: Settings },
   ];
 
@@ -262,6 +281,14 @@ export function AdminDashboard({
             />
           )}
 
+          {section === 'content' && (
+            <AdminContentTab
+              platformSettings={platformSettings}
+              canEditSettings={canEditSettings}
+              onUpdatePlatformSettings={onUpdatePlatformSettings}
+            />
+          )}
+
           {section === 'team' && (
             <TeamManagementPanel
               teamMembers={teamMembers}
@@ -293,7 +320,9 @@ export function AdminDashboard({
               onChangeFilter={setUserFilter}
               canVerifyUsers={canVerifyUsers}
               canManageBlacklist={canManageBlacklist}
+              isSuperAdmin={currentAdminMember.role === 'super_admin'}
               onUpdateUserVerification={onUpdateUserVerification}
+              onUpdateUserVip={onUpdateUserVip}
               onToggleUserSuspension={onToggleUserSuspension}
             />
           )}
@@ -306,6 +335,10 @@ export function AdminDashboard({
               formatShortDate={formatShortDate}
               onResolveReport={onResolveReport}
             />
+          )}
+
+          {section === 'scanner' && (
+            <AdminScannerTab formatShortDate={formatShortDate} />
           )}
 
           {section === 'settings' && (

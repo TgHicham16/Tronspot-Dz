@@ -43,7 +43,7 @@ export function AdminOverviewTab({
             {stats.openListingsCount}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            منها {formatArabicCount(stats.emptyReturnOpenCount, 'trip')} روطور فارغ
+            منها {formatArabicCount(stats.emptyReturnOpenCount, 'trip')} روتور فارغ
           </p>
         </div>
 

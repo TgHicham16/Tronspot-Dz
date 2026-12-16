@@ -3,13 +3,13 @@
  * Shows automatic & manual KYC status and lets authorized staff approve/revoke badges or suspend accounts.
  */
 import { useMemo } from 'react';
-import { Ban, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Ban, CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
 import { formatWilayaLabel } from '../../../data/wilayas';
 import { ManagedUser } from '../../../types/marketplace';
 import { AdminOverviewStats } from '../../../utils/admin';
 import { formatArabicCount } from '../../../utils/arabicGrammar';
 
-export type AdminUserFilter = 'all' | 'pending' | 'verified' | 'blacklisted';
+export type AdminUserFilter = 'all' | 'pending' | 'verified' | 'vip' | 'blacklisted';
 
 interface AdminUsersTabProps {
   managedUsers: ManagedUser[];
@@ -18,9 +18,14 @@ interface AdminUsersTabProps {
   onChangeFilter: (filter: AdminUserFilter) => void;
   canVerifyUsers: boolean;
   canManageBlacklist: boolean;
+  isSuperAdmin: boolean;
   onUpdateUserVerification: (
     uid: string,
     status: 'verified' | 'none'
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateUserVip: (
+    uid: string,
+    grantVip: boolean
   ) => Promise<{ ok: boolean; error?: string }>;
   onToggleUserSuspension: (
     uid: string,
@@ -36,13 +41,21 @@ export function AdminUsersTab({
   onChangeFilter,
   canVerifyUsers,
   canManageBlacklist,
+  isSuperAdmin,
   onUpdateUserVerification,
+  onUpdateUserVip,
   onToggleUserSuspension,
 }: AdminUsersTabProps) {
+  const vipCount = useMemo(
+    () => managedUsers.filter((u) => u.vipStatus === 'active').length,
+    [managedUsers]
+  );
+
   const filteredUsers = useMemo(() => {
     return managedUsers.filter((u) => {
       if (userFilter === 'pending') return u.verificationStatus === 'pending';
       if (userFilter === 'verified') return u.isVerified;
+      if (userFilter === 'vip') return u.vipStatus === 'active';
       if (userFilter === 'blacklisted') return Boolean(u.isSuspended);
       return true;
     });
@@ -67,6 +80,7 @@ export function AdminUsersTab({
               { id: 'all', label: 'الكل' },
               { id: 'pending', label: `قيد المراجعة (${stats.pendingVerificationsCount})` },
               { id: 'verified', label: 'موثّق' },
+              { id: 'vip', label: `VIP (${vipCount})` },
               { id: 'blacklisted', label: `القائمة السوداء (${stats.blacklistedUsersCount})` },
             ] as const
           ).map((f) => (
@@ -104,6 +118,15 @@ export function AdminUsersTab({
                     <span>{user.displayName}</span>
                     {user.isVerified && (
                       <ShieldCheck className="w-4 h-4 text-[#0B6E4F] shrink-0" />
+                    )}
+                    {user.vipStatus === 'active' && (
+                      <span
+                        data-testid={`user-vip-tag-${user.uid}`}
+                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                      >
+                        <Crown className="w-3 h-3 text-amber-600" />
+                        <span>VIP</span>
+                      </span>
                     )}
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
@@ -173,6 +196,40 @@ export function AdminUsersTab({
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                       >
                         سحب الشارة
+                      </button>
+                    )}
+
+                    {user.vipStatus !== 'active' ? (
+                      <button
+                        type="button"
+                        data-testid={`admin-grant-vip-${user.uid}`}
+                        disabled={!isSuperAdmin}
+                        title={
+                          isSuperAdmin
+                            ? 'منح شارة VIP حصرياً من المدير العام'
+                            : 'منح شارة VIP محصور بالمدير العام فقط'
+                        }
+                        onClick={() => void onUpdateUserVip(user.uid, true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600 disabled:opacity-40"
+                      >
+                        <Crown className="w-3.5 h-3.5" />
+                        <span>منح VIP</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid={`admin-revoke-vip-${user.uid}`}
+                        disabled={!isSuperAdmin}
+                        title={
+                          isSuperAdmin
+                            ? 'سحب شارة VIP من هذا الحساب'
+                            : 'سحب شارة VIP محصور بالمدير العام فقط'
+                        }
+                        onClick={() => void onUpdateUserVip(user.uid, false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-300 bg-amber-50 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
+                      >
+                        <Crown className="w-3.5 h-3.5 text-amber-600" />
+                        <span>سحب VIP</span>
                       </button>
                     )}
 

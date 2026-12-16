@@ -31,6 +31,7 @@ import {
   UserPublicProfile,
 } from '../../types/marketplace';
 import {
+  canUserPostEmptyReturn,
   computeUpdatedRating,
   ListingDraftInput,
   validateListingInput,
@@ -38,6 +39,7 @@ import {
   validatePhoneInput,
   validateRatingInput,
 } from '../../utils/logistics';
+import { hasActiveVipTier } from '../../utils/workspaceTheme';
 import { ShowToastFn, toIso } from './storage';
 
 interface UseMarketplaceActionsDeps {
@@ -114,6 +116,13 @@ export function useMarketplaceActions(deps: UseMarketplaceActionsDeps) {
           error: 'يجب تقييم العملية السابقة المؤكدة قبل نشر إعلان جديد.',
         };
       }
+      if (draft.kind === 'empty_return' && !canUserPostEmptyReturn(profile.role)) {
+        return {
+          ok: false,
+          error:
+            'نشر رحلات «الروتور فارغ» مخصّص حصرياً للسائقين. يمكنك نشر طلب نقل بضاعة وسيصل للسائقين العائدين على مسارك.',
+        };
+      }
       const check = validateListingInput(draft);
       if (!check.valid) return { ok: false, error: check.error };
 
@@ -122,6 +131,7 @@ export function useMarketplaceActions(deps: UseMarketplaceActionsDeps) {
         ownerId: currentUserId,
         ownerName: profile.displayName,
         ownerVerified: profile.isVerified,
+        ownerVip: hasActiveVipTier(profile.vipStatus),
         ownerRating: profile.ratingAvg || 5,
         kind: draft.kind,
         title: draft.title.trim(),

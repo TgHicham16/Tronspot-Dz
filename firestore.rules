@@ -95,6 +95,7 @@ service cloud.firestore {
         'verificationMethod',
         'kycScore',
         'kycReceipt',
+        'vipStatus',
         'ratingAvg',
         'ratingCount',
         'completedTrips',
@@ -117,6 +118,7 @@ service cloud.firestore {
       && (!('verificationMethod' in data) || (data.verificationMethod is string && data.verificationMethod in ['none', 'auto_cni', 'auto_cni_cg', 'manual_admin']))
       && (!('kycScore' in data) || (data.kycScore is number && data.kycScore >= 0 && data.kycScore <= 100))
       && (!('kycReceipt' in data) || (data.kycReceipt is string && data.kycReceipt.size() <= 120))
+      && (!('vipStatus' in data) || (data.vipStatus is string && data.vipStatus in ['none', 'active']))
       && data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5
       && data.ratingCount is number && data.ratingCount >= 0
       && data.completedTrips is number && data.completedTrips >= 0
@@ -163,6 +165,7 @@ service cloud.firestore {
         'ownerId',
         'ownerName',
         'ownerVerified',
+        'ownerVip',
         'ownerRating',
         'kind',
         'title',
@@ -186,6 +189,7 @@ service cloud.firestore {
       && isValidId(data.ownerId)
       && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 60
       && data.ownerVerified is bool
+      && (!('ownerVip' in data) || data.ownerVip is bool)
       && data.ownerRating is number && data.ownerRating >= 0 && data.ownerRating <= 5
       && data.kind is string && data.kind in ['freight', 'empty_return']
       && data.title is string && data.title.size() >= 4 && data.title.size() <= 100
@@ -386,6 +390,48 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidSiteContent(c) {
+      return c is map
+        && c.keys().hasOnly([
+          'heroEyebrow',
+          'heroTitle',
+          'heroDescription',
+          'heroPrimaryCta',
+          'heroSecondaryCta',
+          'heroTrustBadge1',
+          'heroTrustBadge2',
+          'heroTrustBadge3',
+          'heroImageCaption',
+          'emptyReturnEyebrow',
+          'emptyReturnTitle',
+          'emptyReturnDescription',
+          'emptyReturnCta',
+          'feedFreightHeading',
+          'feedEmptyReturnHeading',
+          'onboardingKycText',
+          'footerDisclaimer',
+          'listingDisclaimer'
+        ])
+        && (!('heroEyebrow' in c) || (c.heroEyebrow is string && c.heroEyebrow.size() <= 120))
+        && (!('heroTitle' in c) || (c.heroTitle is string && c.heroTitle.size() <= 140))
+        && (!('heroDescription' in c) || (c.heroDescription is string && c.heroDescription.size() <= 360))
+        && (!('heroPrimaryCta' in c) || (c.heroPrimaryCta is string && c.heroPrimaryCta.size() <= 60))
+        && (!('heroSecondaryCta' in c) || (c.heroSecondaryCta is string && c.heroSecondaryCta.size() <= 60))
+        && (!('heroTrustBadge1' in c) || (c.heroTrustBadge1 is string && c.heroTrustBadge1.size() <= 90))
+        && (!('heroTrustBadge2' in c) || (c.heroTrustBadge2 is string && c.heroTrustBadge2.size() <= 90))
+        && (!('heroTrustBadge3' in c) || (c.heroTrustBadge3 is string && c.heroTrustBadge3.size() <= 110))
+        && (!('heroImageCaption' in c) || (c.heroImageCaption is string && c.heroImageCaption.size() <= 80))
+        && (!('emptyReturnEyebrow' in c) || (c.emptyReturnEyebrow is string && c.emptyReturnEyebrow.size() <= 90))
+        && (!('emptyReturnTitle' in c) || (c.emptyReturnTitle is string && c.emptyReturnTitle.size() <= 140))
+        && (!('emptyReturnDescription' in c) || (c.emptyReturnDescription is string && c.emptyReturnDescription.size() <= 320))
+        && (!('emptyReturnCta' in c) || (c.emptyReturnCta is string && c.emptyReturnCta.size() <= 60))
+        && (!('feedFreightHeading' in c) || (c.feedFreightHeading is string && c.feedFreightHeading.size() <= 90))
+        && (!('feedEmptyReturnHeading' in c) || (c.feedEmptyReturnHeading is string && c.feedEmptyReturnHeading.size() <= 90))
+        && (!('onboardingKycText' in c) || (c.onboardingKycText is string && c.onboardingKycText.size() <= 220))
+        && (!('footerDisclaimer' in c) || (c.footerDisclaimer is string && c.footerDisclaimer.size() <= 280))
+        && (!('listingDisclaimer' in c) || (c.listingDisclaimer is string && c.listingDisclaimer.size() <= 320));
+    }
+
     function isValidPlatformSettings(data) {
       return data.keys().hasAll([
         'mandatoryRatingEnabled',
@@ -400,6 +446,7 @@ service cloud.firestore {
         'freeLaunchMode',
         'autoKycEnabled',
         'announcementBanner',
+        'siteContent',
         'updatedAt'
       ])
       && data.mandatoryRatingEnabled is bool
@@ -407,6 +454,7 @@ service cloud.firestore {
       && data.freeLaunchMode is bool
       && (!('autoKycEnabled' in data) || data.autoKycEnabled is bool)
       && data.announcementBanner is string && data.announcementBanner.size() <= 180
+      && (!('siteContent' in data) || isValidSiteContent(data.siteContent))
       && data.updatedAt is timestamp;
     }
 
@@ -446,6 +494,7 @@ service cloud.firestore {
         && incoming().uid == request.auth.uid
         && incoming().isVerified == false
         && incoming().verificationStatus == 'none'
+        && (!('vipStatus' in incoming()) || incoming().vipStatus == 'none')
         && !('isSuspended' in incoming())
         && incoming().ratingCount == 0
         && incoming().completedTrips == 0
@@ -471,9 +520,10 @@ service cloud.firestore {
                 && incoming().diff(existing()).affectedKeys().hasOnly(['currentWilayaCode', 'updatedAt'])
               )
               ||
-              // Action 2: Update Profile, Truck Specs & Request Manual Verification
+              // Action 2: Update Profile, Truck Specs & Request Manual Verification (VIP is strictly Director/Admin-only)
               (
                 incoming().isVerified == existing().isVerified
+                && (!('vipStatus' in incoming()) || incoming().vipStatus == existing().vipStatus)
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'displayName',
                   'role',
@@ -512,11 +562,12 @@ service cloud.firestore {
           )
           ||
           (
-            // Admin Override: Approve/Revoke KYC Verification or Blacklist/Unban Account
+            // Admin Override: Approve/Revoke KYC Verification, Grant/Revoke VIP, or Blacklist/Unban Account
             isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'isVerified',
               'verificationStatus',
+              'vipStatus',
               'isSuspended',
               'suspensionReason',
               'updatedAt'
@@ -560,6 +611,13 @@ service cloud.firestore {
         && incoming().ownerId == request.auth.uid
         && incoming().status == 'open'
         && incoming().offersCount == 0
+        && (
+          incoming().kind != 'empty_return'
+          || (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['carrier', 'both']
+          )
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -590,10 +648,10 @@ service cloud.firestore {
             )
           )
           ||
-          // Action 3: Active Admin moderates listing status or owner verification badge
+          // Action 3: Active Admin moderates listing status, owner verification, or VIP badge
           (
             isAdmin()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerVerified', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerVerified', 'ownerVip', 'updatedAt'])
           )
         );
 

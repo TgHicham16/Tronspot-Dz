@@ -6,18 +6,19 @@ import { LegalModalTab } from '../legal/LegalComplianceModal';
 import { BrandLogo } from '../brand/BrandLogo';
 
 interface FooterProps {
+  footerDisclaimer?: string;
   onOpenLegalModal: (tab: LegalModalTab) => void;
 }
 
-export function Footer({ onOpenLegalModal }: FooterProps) {
+export function Footer({ footerDisclaimer, onOpenLegalModal }: FooterProps) {
   return (
     <footer className="mt-12 border-t border-slate-200 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
         <div className="space-y-1.5">
           <BrandLogo size="sm" showSubtitle={false} />
-          <p>
-            نعمل كمنصة إعلانات ووساطة تقنية لنقل البضائع عبر 58 ولاية — لا نتدخل في الأسعار أو
-            الدفع ولا نضمن البضائع (القانون 18-05 والقانون 18-07).
+          <p data-testid="footer-disclaimer-text">
+            {footerDisclaimer ||
+              'نعمل كمنصة إعلانات ووساطة تقنية لنقل البضائع عبر 58 ولاية — لا نتدخل في الأسعار أو الدفع ولا نضمن البضائع (القانون 18-05 والقانون 18-07).'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">

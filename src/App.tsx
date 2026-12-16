@@ -9,16 +9,21 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, MapPin, ShieldCheck } from 'lucide-react';
 import { formatWilayaLabel } from './data/wilayas';
 import { useTronspotStore } from './hooks/useTronspotStore';
-import { Conversation, Listing, TruckType } from './types/marketplace';
+import { Conversation, Listing, ListingKind, TruckType, WorkspaceViewMode } from './types/marketplace';
 import {
+  canUserPostEmptyReturn,
   filterAndSortListings,
   getPendingMandatoryRatings,
   ListingWithDistance,
 } from './utils/logistics';
 import { formatArabicCount } from './utils/arabicGrammar';
+import { mergeSiteContent } from './utils/siteContent';
+import { resolveDefaultWorkspaceMode, WORKSPACE_THEMES } from './utils/workspaceTheme';
 import { ActiveTab, Header } from './components/Header';
 import { ListingCard } from './components/ListingCard';
 import { MarketplaceHero } from './components/feed/MarketplaceHero';
+import { RoleWorkspaceBar } from './components/feed/RoleWorkspaceBar';
+import { DriverReturnModePanel } from './components/feed/DriverReturnModePanel';
 import { ProximityFilterBar } from './components/feed/ProximityFilterBar';
 import { Footer } from './components/layout/Footer';
 import { PostListingModal } from './components/PostListingModal';
@@ -31,6 +36,7 @@ import { ReportModal } from './components/ReportModal';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { KycVerificationModal } from './components/KycVerificationModal';
 import { LegalComplianceModal, LegalModalTab } from './components/legal/LegalComplianceModal';
+import { VipBetaModal } from './components/VipBetaModal';
 
 export default function App() {
   const store = useTronspotStore();
@@ -44,15 +50,22 @@ export default function App() {
   const [needsLoadersOnly, setNeedsLoadersOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // ---- Modal & Workspace Selection State ----
+  // ---- Role-Adaptive Uniform & Modal State ----
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceViewMode>(() =>
+    resolveDefaultWorkspaceMode(store.profile.role)
+  );
   const [postModalOpen, setPostModalOpen] = useState(false);
+  const [postModalDefaultKind, setPostModalDefaultKind] = useState<ListingKind | null>(null);
   const [selectedListing, setSelectedListing] = useState<ListingWithDistance | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [ratingTargetConv, setRatingTargetConv] = useState<Conversation | null>(null);
   const [reportTargetListing, setReportTargetListing] = useState<Listing | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [kycModalOpen, setKycModalOpen] = useState(false);
+  const [vipModalOpen, setVipModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
+
+  const workspaceTheme = WORKSPACE_THEMES[workspaceMode];
 
   const pendingRatings = useMemo(
     () =>
@@ -64,6 +77,11 @@ export default function App() {
 
   const canAccessAdmin = Boolean(
     store.currentAdminMember && store.currentAdminMember.status === 'active'
+  );
+
+  const siteContent = useMemo(
+    () => mergeSiteContent(store.platformSettings.siteContent),
+    [store.platformSettings.siteContent]
   );
 
   const activeKind = activeTab === 'empty_return' ? 'empty_return' : 'freight';
@@ -151,12 +169,20 @@ export default function App() {
     setSearchQuery('');
   }
 
+  function openPostModalWithKind(kind?: ListingKind) {
+    setPostModalDefaultKind(kind ?? null);
+    setPostModalOpen(true);
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-slate-900 pb-16 md:pb-0">
+    <div
+      className={`min-h-screen flex flex-col ${workspaceTheme.pageBgClass} text-slate-900 pb-16 md:pb-0 transition-colors`}
+    >
       <Header
         activeTab={activeTab}
+        workspaceMode={workspaceMode}
         onSelectTab={setActiveTab}
-        onOpenPostModal={() => setPostModalOpen(true)}
+        onOpenPostModal={() => openPostModalWithKind()}
         pendingRatingsCount={pendingRatings.length}
         conversationsCount={store.conversations.length}
         currentWilayaCode={store.profile.currentWilayaCode}
@@ -232,11 +258,7 @@ export default function App() {
           >
             <div className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-800">
               <ShieldCheck className="w-4 h-4 text-[#0B6E4F] shrink-0" />
-              <span>
-                <strong>توثيق الحساب في البداية:</strong> تحقّق تلقائياً عبر{' '}
-                <strong>بطاقة التعريف الوطنية</strong> (و<strong>الكارت غريز</strong> للسائقين)
-                لتفعيل شارة «حساب موثّق».
-              </span>
+              <span>{siteContent.onboardingKycText}</span>
             </div>
             <button
               type="button"
@@ -253,15 +275,69 @@ export default function App() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-8">
         {(activeTab === 'freight' || activeTab === 'empty_return') && (
           <>
+            <RoleWorkspaceBar
+              workspaceMode={workspaceMode}
+              driverTruckType={store.profile.truckType}
+              vipStatus={store.profile.vipStatus}
+              onChangeWorkspaceMode={setWorkspaceMode}
+              onQuickDriverReturnMode={() => setActiveTab('empty_return')}
+              onQuickDriverMatchMyTruck={() => {
+                setActiveTab('freight');
+                setTruckFilter(store.profile.truckType || 'plateau');
+              }}
+              onQuickDriverNearby100={() => {
+                setActiveTab('freight');
+                setProximityRadiusKm(100);
+              }}
+              onQuickDriverPostReturn={() => {
+                setActiveTab('empty_return');
+                openPostModalWithKind('empty_return');
+              }}
+              onQuickWarehousePostFreight={() => {
+                setActiveTab('freight');
+                openPostModalWithKind('freight');
+              }}
+              onQuickWarehouseFrigo={() => {
+                setActiveTab('freight');
+                setTruckFilter('frigo');
+              }}
+              onQuickWarehouseLoaders={() => {
+                setActiveTab('freight');
+                setNeedsLoadersOnly(true);
+              }}
+              onQuickWarehouseSemi={() => {
+                setActiveTab('freight');
+                setTruckFilter('semi_remorque');
+              }}
+              onOpenVipModal={() => setVipModalOpen(true)}
+            />
+
             <MarketplaceHero
               mode={activeKind}
               currentWilayaCode={store.profile.currentWilayaCode}
               nearbyCount={nearbyCount}
               isCloudMode={store.isCloudMode}
-              onOpenPostModal={() => setPostModalOpen(true)}
+              canPostEmptyReturn={canUserPostEmptyReturn(store.profile.role)}
+              siteContent={siteContent}
+              onOpenPostModal={() => openPostModalWithKind()}
               onSwitchToEmptyReturn={() => setActiveTab('empty_return')}
               onOpenAuthModal={() => setAuthModalOpen(true)}
             />
+
+            {activeTab === 'empty_return' && (
+              <DriverReturnModePanel
+                userRole={store.profile.role}
+                currentWilayaCode={store.profile.currentWilayaCode}
+                allListings={store.listings}
+                onSelectListing={(listing) => setSelectedListing(listing)}
+                onOpenFreightPost={() => {
+                  setActiveTab('freight');
+                  setPostModalOpen(true);
+                }}
+                onOpenEmptyReturnPost={() => setPostModalOpen(true)}
+                onOpenProfile={() => setActiveTab('profile')}
+              />
+            )}
 
             <ProximityFilterBar
               currentWilayaCode={store.profile.currentWilayaCode}
@@ -286,8 +362,8 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-slate-900">
                   {activeTab === 'empty_return'
-                    ? 'رحلات الروطور فارغ المتاحة'
-                    : 'طلبات نقل البضائع المفتوحة'}
+                    ? siteContent.feedEmptyReturnHeading
+                    : siteContent.feedFreightHeading}
                 </h2>
                 <p className="text-xs text-slate-500 tabular-nums flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#0B6E4F]" />
@@ -382,6 +458,7 @@ export default function App() {
               ratings={store.ratings}
               onOpenAuthModal={() => setAuthModalOpen(true)}
               onOpenKycModal={() => setKycModalOpen(true)}
+              onOpenVipModal={() => setVipModalOpen(true)}
               onOpenLegalModal={(tab) => setLegalModalTab(tab)}
               onLogout={() => void store.logout()}
               onSaveProfile={store.updateProfileSettings}
@@ -408,6 +485,7 @@ export default function App() {
             onModerateListingStatus={store.moderateListingStatus}
             onDeleteListingAdmin={store.deleteListingAdmin}
             onUpdateUserVerification={store.updateUserVerification}
+            onUpdateUserVip={store.updateUserVipStatus}
             onToggleUserSuspension={store.toggleUserSuspension}
             onResolveReport={store.resolveReport}
             onUpdatePlatformSettings={store.updatePlatformSettings}
@@ -415,15 +493,23 @@ export default function App() {
         )}
       </main>
 
-      <Footer onOpenLegalModal={(tab) => setLegalModalTab(tab)} />
+      <Footer
+        footerDisclaimer={siteContent.footerDisclaimer}
+        onOpenLegalModal={(tab) => setLegalModalTab(tab)}
+      />
 
       {/* Modals */}
       {postModalOpen && (
         <PostListingModal
-          defaultKind={activeKind}
+          defaultKind={postModalDefaultKind ?? activeKind}
           defaultOriginWilaya={store.profile.currentWilayaCode}
+          userRole={store.profile.role}
           pendingRatingConv={store.ratingGate.pendingConversation}
-          onClose={() => setPostModalOpen(false)}
+          listingDisclaimer={siteContent.listingDisclaimer}
+          onClose={() => {
+            setPostModalOpen(false);
+            setPostModalDefaultKind(null);
+          }}
           onSubmit={store.createListing}
           onOpenRating={(conv) => setRatingTargetConv(conv)}
         />
@@ -435,6 +521,7 @@ export default function App() {
           isOwnListing={selectedListing.ownerId === store.currentUserId}
           pendingRatingConv={store.ratingGate.pendingConversation}
           publisherRatings={store.ratings.filter((r) => r.toUserId === selectedListing.ownerId)}
+          listingDisclaimer={siteContent.listingDisclaimer}
           onClose={() => setSelectedListing(null)}
           onSubmitOffer={async (listing, price, note) => {
             const res = await store.submitOffer(listing, price, note);
@@ -490,6 +577,13 @@ export default function App() {
           onClose={() => setKycModalOpen(false)}
           onCompleteAutoKyc={store.completeAutoKycVerification}
           onEscalateManualReview={store.escalateKycManualReview}
+        />
+      )}
+
+      {vipModalOpen && (
+        <VipBetaModal
+          vipStatus={store.profile.vipStatus}
+          onClose={() => setVipModalOpen(false)}
         />
       )}
 

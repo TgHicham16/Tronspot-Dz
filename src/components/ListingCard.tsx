@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   Calendar,
+  Crown,
   Lock,
   MapPin,
   Star,
@@ -69,7 +70,7 @@ export function ListingCard({ listing, onSelect }: ListingCardProps) {
         {/* Clean unboxed metadata kicker (Zero-Pill Discipline) */}
         <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500">
           <span className={isEmptyReturn ? 'text-amber-700 font-semibold' : 'text-[#0B6E4F] font-semibold'}>
-            {isEmptyReturn ? 'روطور فارغ · سعر مخفض' : 'طلب نقل بضاعة'}
+            {isEmptyReturn ? 'روتور فارغ · إعلان سائق' : 'طلب نقل بضاعة'}
           </span>
           <span aria-hidden="true">·</span>
           <span>{formatRelativeArabicTime(listing.createdAt)}</span>
@@ -132,6 +133,16 @@ export function ListingCard({ listing, onSelect }: ListingCardProps) {
                   aria-label="حساب موثق"
                 />
               )}
+              {listing.ownerVip && (
+                <span
+                  data-testid="listing-vip-badge"
+                  title="شريك VIP معتمد من إدارة Transport Dz"
+                  className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0"
+                >
+                  <Crown className="w-3 h-3 text-amber-600" />
+                  <span>VIP</span>
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
               <span className="inline-flex items-center gap-0.5 tabular-nums text-amber-700 font-medium">
@@ -155,7 +166,7 @@ export function ListingCard({ listing, onSelect }: ListingCardProps) {
               onClick={() => onSelect(listing)}
               className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-[#0B6E4F] transition-colors whitespace-nowrap"
             >
-              {isEmptyReturn ? 'حجز الروطور' : 'تقديم عرض'}
+              {isEmptyReturn ? 'حجز الروتور' : 'تقديم عرض'}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Lock, LogIn, ShieldCheck, Star, Truck } from 'lucide-react';
 import { formatWilayaLabel } from '../../data/wilayas';
+import { SiteContentSettings } from '../../types/marketplace';
 import { formatArabicCount } from '../../utils/arabicGrammar';
 import { VehicleBrandStamp } from '../brand/BrandLogo';
 
@@ -15,6 +16,8 @@ interface MarketplaceHeroProps {
   currentWilayaCode: string;
   nearbyCount: number;
   isCloudMode: boolean;
+  canPostEmptyReturn?: boolean;
+  siteContent: SiteContentSettings;
   onOpenPostModal: () => void;
   onSwitchToEmptyReturn: () => void;
   onOpenAuthModal: () => void;
@@ -25,6 +28,8 @@ export function MarketplaceHero({
   currentWilayaCode,
   nearbyCount,
   isCloudMode,
+  canPostEmptyReturn = true,
+  siteContent,
   onOpenPostModal,
   onSwitchToEmptyReturn,
   onOpenAuthModal,
@@ -36,23 +41,24 @@ export function MarketplaceHero({
       <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold text-amber-700">
-            قسم الروطور فارغ (Retour à vide)
+            {siteContent.emptyReturnEyebrow}
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-            شاحنات عائدة فارغة بأسعار مخفضة عبر الولايات
+            {siteContent.emptyReturnTitle}
           </h1>
           <p className="text-sm text-slate-600">
-            وفر حتى 40% من تكلفة الشحن عبر حجز شاحنة عائدة فارغة في نفس اتجاه بضاعتك، أو انشر رحلة
-            رجوعك لتحويل الكيلومترات الفارغة إلى دخل مضمون.
+            {siteContent.emptyReturnDescription}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onOpenPostModal}
-          className="min-h-[44px] px-5 py-2.5 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors whitespace-nowrap"
-        >
-          أعلن عن روطور فارغ
-        </button>
+        {canPostEmptyReturn && (
+          <button
+            type="button"
+            onClick={onOpenPostModal}
+            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors whitespace-nowrap"
+          >
+            {siteContent.emptyReturnCta}
+          </button>
+        )}
       </section>
     );
   }
@@ -62,18 +68,17 @@ export function MarketplaceHero({
       <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 sm:gap-6">
         <div className="space-y-3 sm:space-y-4">
           <p className="text-xs font-semibold text-[#0B6E4F]">
-            الجزائر · 58 ولاية · وساطة تقنية مباشرة بدون عمولة
+            {siteContent.heroEyebrow}
           </p>
           <h1
+            data-testid="hero-headline"
             className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight max-w-xl"
             style={{ textWrap: 'balance' }}
           >
-            اربط بضاعتك بأقرب شاحنة عبر التراب الوطني بكل أمان
+            {siteContent.heroTitle}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-            انشر طلب نقل بضاعتك أو رحلة «الروطور فارغ» ليصل فوراً للسائقين والتجار القريبين من
-            ولايتك. تفاوض داخل دردشة محمية دون كشف رقمك إلا بموافقتك، مع نظام تقييم إجباري يرفع
-            المصداقية.
+            {siteContent.heroDescription}
           </p>
         </div>
 
@@ -83,14 +88,14 @@ export function MarketplaceHero({
             onClick={onOpenPostModal}
             className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-lg bg-[#0B6E4F] text-white text-sm font-semibold hover:bg-[#09583F] transition-colors whitespace-nowrap"
           >
-            نشر طلب بضاعة أو روطور فارغ
+            {siteContent.heroPrimaryCta}
           </button>
           <button
             type="button"
             onClick={onSwitchToEmptyReturn}
             className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:border-slate-400 transition-colors whitespace-nowrap"
           >
-            تصفح رحلات الروطور فارغ
+            {siteContent.heroSecondaryCta}
           </button>
           {!isCloudMode && (
             <button
@@ -107,15 +112,15 @@ export function MarketplaceHero({
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-[#0B6E4F]" />
-            إخفاء رقم الهاتف افتراضياً (القانون 18-07)
+            {siteContent.heroTrustBadge1}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Star className="w-3.5 h-3.5 text-amber-600" />
-            تقييم إجباري بعد كل اتفاق مؤكد
+            {siteContent.heroTrustBadge2}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0B6E4F]" />
-            نعمل كوسيط تقني فقط — لا نتدخل في الأسعار أو الدفع
+            {siteContent.heroTrustBadge3}
           </span>
         </div>
       </div>
@@ -138,7 +143,7 @@ export function MarketplaceHero({
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
         <VehicleBrandStamp className="absolute top-3.5 left-3.5" />
         <div className="absolute bottom-4 right-4 left-4 text-white flex items-center justify-between gap-3 text-xs">
-          <span>تغطية جغرافية دقيقة لـ 58 ولاية</span>
+          <span>{siteContent.heroImageCaption}</span>
           <span className="font-mono tabular-nums text-emerald-200 font-semibold">
             {formatArabicCount(nearbyCount, 'nearby_listing')} من {formatWilayaLabel(currentWilayaCode)}
           </span>

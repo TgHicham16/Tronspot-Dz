@@ -37,6 +37,7 @@ import {
   TeamMemberDraft,
   validateTeamMemberInput,
 } from '../../utils/admin';
+import { mergeSiteContent } from '../../utils/siteContent';
 import { ShowToastFn } from './storage';
 
 interface UseAdminActionsDeps {
@@ -493,6 +494,80 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
     ]
   );
 
+  const updateUserVipStatus = useCallback(
+    async (uid: string, grantVip: boolean): Promise<{ ok: boolean; error?: string }> => {
+      if (currentAdminMember?.role !== 'super_admin' || currentAdminMember.status !== 'active') {
+        return {
+          ok: false,
+          error: 'منح أو سحب شارة VIP محصور حصرياً بالمدير العام (المؤسس).',
+        };
+      }
+      const target = managedUsers.find((u) => u.uid === uid);
+      if (!target) return { ok: false, error: 'الحساب غير موجود.' };
+
+      const nextVipStatus = grantVip ? 'active' : 'none';
+      const nowIso = new Date().toISOString();
+
+      setDemoManagedUsers((prev) =>
+        prev.map((u) =>
+          u.uid === uid ? { ...u, vipStatus: nextVipStatus, updatedAt: nowIso } : u
+        )
+      );
+      if (uid === currentUserId) {
+        setProfile((prev) => ({
+          ...prev,
+          vipStatus: nextVipStatus,
+          updatedAt: nowIso,
+        }));
+      }
+      setDemoListings((prev) =>
+        prev.map((l) => (l.ownerId === uid ? { ...l, ownerVip: grantVip } : l))
+      );
+
+      if (
+        isCloudMode &&
+        firebaseUser &&
+        isCloudAdminVerified &&
+        !uid.startsWith('seed-') &&
+        uid !== DEMO_USER_ID
+      ) {
+        try {
+          await updateDoc(doc(db, 'users', uid), {
+            vipStatus: nextVipStatus,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+        }
+      }
+
+      const label = grantVip
+        ? 'منح شارة VIP حصرياً من المدير العام'
+        : 'سحب شارة VIP من الحساب';
+      void appendAuditLog(label, target.displayName, 'user');
+      showToast(
+        grantVip
+          ? `تم منح عضوية VIP لحساب «${target.displayName}» وإبراز إعلاناته بالشارة الذهبية.`
+          : `تم سحب عضوية VIP من حساب «${target.displayName}».`,
+        grantVip ? 'success' : 'info'
+      );
+      return { ok: true };
+    },
+    [
+      currentAdminMember,
+      managedUsers,
+      currentUserId,
+      isCloudMode,
+      firebaseUser,
+      isCloudAdminVerified,
+      setDemoManagedUsers,
+      setProfile,
+      setDemoListings,
+      appendAuditLog,
+      showToast,
+    ]
+  );
+
   const toggleUserSuspension = useCallback(
     async (
       uid: string,
@@ -642,6 +717,11 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
         return { ok: false, error: 'لا تملك صلاحية تعديل إعدادات المنصة العامة.' };
       }
       const nowIso = new Date().toISOString();
+      const mergedSiteContent = mergeSiteContent(
+        updates.siteContent !== undefined
+          ? { ...platformSettings.siteContent, ...updates.siteContent }
+          : platformSettings.siteContent
+      );
       const next: PlatformSettings = {
         ...platformSettings,
         ...updates,
@@ -649,6 +729,7 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
           updates.announcementBanner !== undefined
             ? updates.announcementBanner.trim().slice(0, 180)
             : platformSettings.announcementBanner,
+        siteContent: mergedSiteContent,
         updatedAt: nowIso,
       };
       setPlatformSettings(next);
@@ -661,6 +742,7 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
             freeLaunchMode: next.freeLaunchMode,
             autoKycEnabled: next.autoKycEnabled,
             announcementBanner: next.announcementBanner,
+            siteContent: mergedSiteContent,
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
@@ -668,8 +750,20 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
         }
       }
 
-      void appendAuditLog('تحديث إعدادات المنصة والسياسات العامة', 'إعدادات Transport Dz', 'settings');
-      showToast('تم حفظ إعدادات المنصة وتطبيقها مباشرة.', 'success');
+      const isContentUpdate = updates.siteContent !== undefined;
+      void appendAuditLog(
+        isContentUpdate
+          ? 'تحديث نصوص وعبارات واجهات التطبيق'
+          : 'تحديث إعدادات المنصة والسياسات العامة',
+        isContentUpdate ? 'لوحة إدارة النصوص والمحتوى' : 'إعدادات Transport Dz',
+        'settings'
+      );
+      showToast(
+        isContentUpdate
+          ? 'تم حفظ وتطبيق نصوص التطبيق الجديدة بنجاح.'
+          : 'تم حفظ إعدادات المنصة وتطبيقها مباشرة.',
+        'success'
+      );
       return { ok: true };
     },
     [
@@ -693,6 +787,7 @@ export function useAdminActions(deps: UseAdminActionsDeps) {
     moderateListingStatus,
     deleteListingAdmin,
     updateUserVerification,
+    updateUserVipStatus,
     toggleUserSuspension,
     resolveReport,
     updatePlatformSettings,

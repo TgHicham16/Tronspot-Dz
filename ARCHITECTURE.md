@@ -40,8 +40,9 @@
         ├── Header.tsx                # شريط التنقل العلوي والسفلي للجوال
         ├── layout/Footer.tsx         # تذييل إخلاء المسؤولية وروابط القانون الجزائري
         ├── feed/
-        │   ├── MarketplaceHero.tsx   # الواجهة الافتتاحية وبانر الروطور فارغ
-        │   └── ProximityFilterBar.tsx# شريط رادار القرب (58 ولاية + المسافة + الفلاتر)
+        │   ├── MarketplaceHero.tsx     # الواجهة الافتتاحية وبانر الروتور فارغ
+        │   ├── DriverReturnModePanel.tsx # وضع الروتور فارغ الذكي للسائقين (مطابقة المسار)
+        │   └── ProximityFilterBar.tsx  # شريط رادار القرب (58 ولاية + المسافة + الفلاتر)
         ├── legal/
         │   └── LegalComplianceModal.tsx # مركز القانون الجزائري وحق تصدير البيانات (المادة 34)
         ├── admin/
@@ -59,7 +60,7 @@
         ├── ProfileView.tsx           # الملف الشخصي ومعرض الشاحنة والتقييمات
         ├── ListingCard.tsx           # بطاقة الإعلان
         ├── ListingDetailModal.tsx    # تفاصيل الإعلان وتقديم عرض خاص
-        ├── PostListingModal.tsx      # نشر طلب بضاعة أو روطور فارغ
+        ├── PostListingModal.tsx      # نشر طلب بضاعة أو روتور فارغ (حماية دور السائق)
         ├── MandatoryRatingModal.tsx  # نافذة التقييم الإجباري
         └── ReportModal.tsx           # نافذة التبليغ السري
 ```

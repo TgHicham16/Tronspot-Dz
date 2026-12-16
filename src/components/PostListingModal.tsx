@@ -6,13 +6,16 @@ import {
   ListingKind,
   TRUCK_TYPES,
   TruckType,
+  UserRole,
 } from '../types/marketplace';
-import { ListingDraftInput } from '../utils/logistics';
+import { canUserPostEmptyReturn, ListingDraftInput } from '../utils/logistics';
 
 interface PostListingModalProps {
   defaultKind: ListingKind;
   defaultOriginWilaya: string;
+  userRole: UserRole;
   pendingRatingConv: Conversation | null;
+  listingDisclaimer?: string;
   onClose: () => void;
   onSubmit: (draft: ListingDraftInput) => Promise<{ ok: boolean; error?: string }>;
   onOpenRating: (conv: Conversation) => void;
@@ -21,12 +24,20 @@ interface PostListingModalProps {
 export function PostListingModal({
   defaultKind,
   defaultOriginWilaya,
+  userRole,
   pendingRatingConv,
+  listingDisclaimer,
   onClose,
   onSubmit,
   onOpenRating,
 }: PostListingModalProps) {
-  const [kind, setKind] = useState<ListingKind>(defaultKind);
+  const canPostReturn = canUserPostEmptyReturn(userRole);
+  const [kind, setKind] = useState<ListingKind>(
+    defaultKind === 'empty_return' && !canPostReturn ? 'freight' : defaultKind
+  );
+  const [driverOnlyNotice, setDriverOnlyNotice] = useState(
+    defaultKind === 'empty_return' && !canPostReturn
+  );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [originWilayaCode, setOriginWilayaCode] = useState(defaultOriginWilaya || '28');
@@ -131,29 +142,55 @@ export function PostListingModal({
         ) : (
           <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
             {/* Kind Segmented Switch */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setKind('freight')}
-                className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
-                  kind === 'freight'
-                    ? 'bg-white text-[#0B6E4F] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                طلب نقل بضاعة (تاجر / زبون)
-              </button>
-              <button
-                type="button"
-                onClick={() => setKind('empty_return')}
-                className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
-                  kind === 'empty_return'
-                    ? 'bg-white text-amber-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                روطور فارغ (صاحب شاحنة)
-              </button>
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKind('freight');
+                    setDriverOnlyNotice(false);
+                  }}
+                  className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
+                    kind === 'freight'
+                      ? 'bg-white text-[#0B6E4F] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  طلب نقل بضاعة (تاجر / شركة)
+                </button>
+                <button
+                  type="button"
+                  data-testid="post-kind-empty-return-btn"
+                  onClick={() => {
+                    if (!canPostReturn) {
+                      setDriverOnlyNotice(true);
+                      return;
+                    }
+                    setDriverOnlyNotice(false);
+                    setKind('empty_return');
+                  }}
+                  className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
+                    kind === 'empty_return'
+                      ? 'bg-white text-amber-700 shadow-xs'
+                      : canPostReturn
+                        ? 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  روتور فارغ (للسائقين فقط)
+                </button>
+              </div>
+
+              {driverOnlyNotice && !canPostReturn && (
+                <div
+                  data-testid="shipper-empty-return-blocked"
+                  className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"
+                >
+                  ميزة «الروتور فارغ» مخصّصة حصرياً لحسابات السائقين لمنع استغلالها في بخس أسعار
+                  النقل. يمكنك نشر طلبك كـ <strong>«طلب نقل بضاعة»</strong> وسيظهر تلقائياً للسائقين
+                  العائدين على نفس مسارك.
+                </div>
+              )}
             </div>
 
             <div>
@@ -353,8 +390,9 @@ export function PostListingModal({
               <Lock className="w-4 h-4 text-[#0B6E4F] shrink-0 mt-0.5" />
               <p>
                 نحفظ رقم هاتفك مخفياً <strong>ولا يظهر أبداً في الإعلان العام</strong> لحماية
-                خصوصيتك. تذكير: نحن في Transport Dz نعمل كوسيط تقني للتواصل فقط، ولا نتدخل في
-                السعر أو الدفع أو ضمان البضاعة.
+                خصوصيتك.{' '}
+                {listingDisclaimer ||
+                  'نحن في Transport Dz نعمل كوسيط تقني للتواصل فقط، ولا نتدخل في السعر أو الدفع أو ضمان البضاعة.'}
               </p>
             </div>
 

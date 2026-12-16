@@ -10,6 +10,7 @@ import {
   TeamMember,
   UserPublicProfile,
 } from '../types/marketplace';
+import { DEFAULT_SITE_CONTENT } from '../utils/siteContent';
 
 export const DEMO_USER_ID = 'demo-local-user';
 
@@ -38,6 +39,7 @@ export const SEED_LISTINGS: Listing[] = [
     ownerId: 'seed-shipper-msila',
     ownerName: 'مؤسسة الحضنة للمواد الغذائية',
     ownerVerified: true,
+    ownerVip: true,
     ownerRating: 4.9,
     kind: 'freight',
     title: 'شحنة مواد غذائية جافة جاهزة للتحميل — 12 باليط',
@@ -168,11 +170,12 @@ export const SEED_LISTINGS: Listing[] = [
     ownerId: 'seed-carrier-noureddine',
     ownerName: 'السائق نورالدين بوعلام',
     ownerVerified: true,
+    ownerVip: true,
     ownerRating: 5.0,
     kind: 'empty_return',
-    title: 'روطور فارغ: شاحنة 10 أطنان عائدة من وهران إلى المسيلة',
+    title: 'روتور فارغ: شاحنة 10 أطنان عائدة من وهران إلى المسيلة',
     description:
-      'أكملت التفريغ في ميناء وهران وسأعود فارغاً غداً الساعة 07:00 صباحاً مروراً بغليزان والشلف والبليدة نحو المسيلة. سعر مخفض جداً للروطور.',
+      'أكملت التفريغ في ميناء وهران وسأعود فارغاً غداً الساعة 07:00 صباحاً مروراً بغليزان والشلف والبليدة نحو المسيلة. متاح للتفاوض المباشر مع أصحاب البضائع على هذا المسار.',
     originWilayaCode: '31',
     originCommune: 'وهران',
     destinationWilayaCode: '28',
@@ -196,7 +199,7 @@ export const SEED_LISTINGS: Listing[] = [
     ownerVerified: true,
     ownerRating: 4.9,
     kind: 'empty_return',
-    title: 'روطور فارغ من المسيلة نحو سطيف وبجاية — Frigo 6 أطنان',
+    title: 'روتور فارغ من المسيلة نحو سطيف وبجاية — Frigo 6 أطنان',
     description:
       'شاحنة مبردة نظيفة ومجهزة متواجدة حالياً وسط المسيلة، متجه فارغاً نحو العلمة وسطيف ثم بجاية مساء اليوم. أقبل الحمولة الكاملة أو الجزئية.',
     originWilayaCode: '28',
@@ -222,7 +225,7 @@ export const SEED_LISTINGS: Listing[] = [
     ownerVerified: true,
     ownerRating: 4.8,
     kind: 'empty_return',
-    title: 'روطور فارغ: سيمي رومورك من الجزائر إلى الجلفة مروراً بالمسيلة',
+    title: 'روتور فارغ: سيمي رومورك من الجزائر إلى الجلفة مروراً بالمسيلة',
     description:
       'متواجد في الرويبة بالجزائر العاصمة وراجع غداً نحو الجلفة وبوسعادة، حمولة متاحة حتى 24 طناً مع إمكانية التوقف في البويرة أو المسيلة.',
     originWilayaCode: '16',
@@ -359,7 +362,7 @@ export const SEED_RATINGS: RatingRecord[] = [
     fromUserName: 'ورشة الغرب لقطع الغيار',
     toUserId: 'seed-carrier-noureddine',
     stars: 5,
-    comment: 'سائق محترف وثقة، وصلت الشحنة من وهران إلى بوسعادة سليمة وفي الوقت المحدد وبسعر روطور ممتاز.',
+    comment: 'سائق محترف وثقة، وصلت الشحنة من وهران إلى بوسعادة سليمة وفي الوقت المحدد وبسعر روتور ممتاز.',
     punctualityOk: true,
     visibility: 'public',
     createdAt: '2026-12-11T19:00:00.000Z',
@@ -438,6 +441,7 @@ export const SEED_MANAGED_USERS: ManagedUser[] = [
     currentWilayaCode: '28',
     isVerified: true,
     verificationStatus: 'verified',
+    vipStatus: 'active',
     ratingAvg: 4.9,
     ratingCount: 14,
     completedTrips: 14,
@@ -456,6 +460,7 @@ export const SEED_MANAGED_USERS: ManagedUser[] = [
     truckPlatePrefix: '28',
     isVerified: true,
     verificationStatus: 'verified',
+    vipStatus: 'active',
     ratingAvg: 5.0,
     ratingCount: 19,
     completedTrips: 19,
@@ -560,6 +565,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   freeLaunchMode: true,
   autoKycEnabled: true,
   announcementBanner: '',
+  siteContent: DEFAULT_SITE_CONTENT,
   updatedAt: '2026-12-16T08:00:00.000Z',
 };
 

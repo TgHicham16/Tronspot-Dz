@@ -4,7 +4,7 @@ This file gives Claude Code and human engineers an exact, authoritative map of *
 
 ## 1. Product Overview
 - **Name**: Transport Dz
-- **Domain**: Algerian Arabic (`dir="rtl"`) freight & logistics marketplace connecting shippers (`أصحاب البضائع`) and truck carriers (`أصحاب الشاحنات`) across all **58 Algerian wilayas**, including Empty Return trips (`الروطور فارغ` / Retour à vide).
+- **Domain**: Algerian Arabic (`dir="rtl"`) freight & logistics marketplace connecting shippers (`أصحاب البضائع`) and truck carriers (`أصحاب الشاحنات`) across all **58 Algerian wilayas**, including Driver-Only Empty Return mode (`الروتور فارغ` / Retour à vide).
 - **Legal Posture**: Strict technical intermediary only (Law 18-05 & Algerian Civil Code). Never introduce payment processing, escrow, or cargo guarantees unless explicitly requested.
 - **Data Protection**: Strict Algerian **Law 18-07 (ANPDP)** compliance:
   - Phone numbers live ONLY in `users/{uid}/private/contact` (owner-readable only) and are hidden from public listings until opt-in chat sharing or mutual deal confirmation.

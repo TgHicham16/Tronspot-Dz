@@ -71,6 +71,7 @@ import { readStorage, STORAGE_KEYS, ToastTone, toIso, writeStorage } from './sto
 import { useMarketplaceActions } from './store/useMarketplaceActions';
 import { useKycActions } from './store/useKycActions';
 import { useAdminActions } from './store/useAdminActions';
+import { mergeSiteContent } from '../utils/siteContent';
 
 export function useTronspotStore() {
   // ---- 1. Authentication State ----
@@ -133,9 +134,14 @@ export function useTronspotStore() {
   );
   const [cloudManagedUsers, setCloudManagedUsers] = useState<ManagedUser[]>([]);
 
-  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(() =>
-    readStorage(STORAGE_KEYS.SETTINGS, DEFAULT_PLATFORM_SETTINGS)
-  );
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>(() => {
+    const stored = readStorage(STORAGE_KEYS.SETTINGS, DEFAULT_PLATFORM_SETTINGS);
+    return {
+      ...DEFAULT_PLATFORM_SETTINGS,
+      ...stored,
+      siteContent: mergeSiteContent(stored.siteContent),
+    };
+  });
 
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
     readStorage(STORAGE_KEYS.AUDIT_LOGS, SEED_AUDIT_LOGS)
@@ -242,6 +248,7 @@ export function useTronspotStore() {
             verificationMethod: data.verificationMethod as UserPublicProfile['verificationMethod'],
             kycScore: typeof data.kycScore === 'number' ? data.kycScore : undefined,
             kycReceipt: typeof data.kycReceipt === 'string' ? data.kycReceipt : undefined,
+            vipStatus: data.vipStatus === 'active' ? 'active' : 'none',
             ratingAvg: typeof data.ratingAvg === 'number' ? data.ratingAvg : 5.0,
             ratingCount: typeof data.ratingCount === 'number' ? data.ratingCount : 0,
             completedTrips: typeof data.completedTrips === 'number' ? data.completedTrips : 0,
@@ -335,6 +342,7 @@ export function useTronspotStore() {
             ownerId: String(data.ownerId),
             ownerName: String(data.ownerName),
             ownerVerified: Boolean(data.ownerVerified),
+            ownerVip: Boolean(data.ownerVip),
             ownerRating: Number(data.ownerRating ?? 5),
             kind: data.kind === 'empty_return' ? 'empty_return' : 'freight',
             title: String(data.title),
@@ -430,6 +438,11 @@ export function useTronspotStore() {
           freeLaunchMode: Boolean(d.freeLaunchMode ?? true),
           autoKycEnabled: Boolean(d.autoKycEnabled ?? true),
           announcementBanner: String(d.announcementBanner || ''),
+          siteContent: mergeSiteContent(
+            d.siteContent && typeof d.siteContent === 'object'
+              ? (d.siteContent as Record<string, unknown>)
+              : undefined
+          ),
           updatedAt: toIso(d.updatedAt),
         });
       },
@@ -524,6 +537,7 @@ export function useTronspotStore() {
               (data.verificationStatus as UserPublicProfile['verificationStatus']) || 'none',
             verificationMethod: data.verificationMethod as UserPublicProfile['verificationMethod'],
             kycScore: typeof data.kycScore === 'number' ? data.kycScore : undefined,
+            vipStatus: data.vipStatus === 'active' ? 'active' : 'none',
             ratingAvg: typeof data.ratingAvg === 'number' ? data.ratingAvg : 5,
             ratingCount: typeof data.ratingCount === 'number' ? data.ratingCount : 0,
             completedTrips: typeof data.completedTrips === 'number' ? data.completedTrips : 0,
@@ -835,6 +849,7 @@ export function useTronspotStore() {
     moderateListingStatus: adminActions.moderateListingStatus,
     deleteListingAdmin: adminActions.deleteListingAdmin,
     updateUserVerification: adminActions.updateUserVerification,
+    updateUserVipStatus: adminActions.updateUserVipStatus,
     toggleUserSuspension: adminActions.toggleUserSuspension,
     resolveReport: adminActions.resolveReport,
     updatePlatformSettings: adminActions.updatePlatformSettings,

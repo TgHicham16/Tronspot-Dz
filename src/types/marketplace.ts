@@ -1,4 +1,6 @@
 export type UserRole = 'shipper' | 'carrier' | 'both';
+export type WorkspaceViewMode = 'carrier' | 'warehouse';
+export type VipStatus = 'none' | 'active';
 export type VerificationStatus = 'none' | 'pending' | 'verified';
 export type VerificationMethod = 'none' | 'auto_cni' | 'auto_cni_cg' | 'manual_admin';
 export type ListingKind = 'freight' | 'empty_return';
@@ -109,6 +111,7 @@ export interface UserPublicProfile {
   verificationMethod?: VerificationMethod;
   kycScore?: number;
   kycReceipt?: string;
+  vipStatus?: VipStatus;
   ratingAvg: number;
   ratingCount: number;
   completedTrips: number;
@@ -130,6 +133,7 @@ export interface Listing {
   ownerId: string;
   ownerName: string;
   ownerVerified: boolean;
+  ownerVip?: boolean;
   ownerRating: number;
   kind: ListingKind;
   title: string;
@@ -311,12 +315,34 @@ export interface ManagedUser extends UserPublicProfile {
   docReferencePreview?: string;
 }
 
+export interface SiteContentSettings {
+  heroEyebrow: string;
+  heroTitle: string;
+  heroDescription: string;
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+  heroTrustBadge1: string;
+  heroTrustBadge2: string;
+  heroTrustBadge3: string;
+  heroImageCaption: string;
+  emptyReturnEyebrow: string;
+  emptyReturnTitle: string;
+  emptyReturnDescription: string;
+  emptyReturnCta: string;
+  feedFreightHeading: string;
+  feedEmptyReturnHeading: string;
+  onboardingKycText: string;
+  footerDisclaimer: string;
+  listingDisclaimer: string;
+}
+
 export interface PlatformSettings {
   mandatoryRatingEnabled: boolean;
   hidePhonesByDefault: boolean;
   freeLaunchMode: boolean;
   autoKycEnabled: boolean;
   announcementBanner: string;
+  siteContent?: SiteContentSettings;
   updatedAt: string;
 }
 
@@ -349,6 +375,47 @@ export interface AuditLogEntry {
   targetLabel: string;
   category: 'team' | 'listing' | 'user' | 'report' | 'settings';
   createdAt: string;
+}
+
+export interface ScannerCheckItem {
+  id: string;
+  titleAr: string;
+  category:
+    | 'headers'
+    | 'rules'
+    | 'secrets'
+    | 'code_safety'
+    | 'kyc_privacy'
+    | 'rate_limit'
+    | 'intrusion'
+    | 'encryption'
+    | 'integrity';
+  status: 'pass' | 'warn' | 'fail';
+  detailAr: string;
+}
+
+export interface ScannerEventRecord {
+  id: string;
+  timestamp: string;
+  severity: 'low' | 'medium' | 'high';
+  category: 'intrusion_probe' | 'rate_limit' | 'payload_anomaly' | 'audit_run';
+  clientIpMasked: string;
+  path: string;
+  summaryAr: string;
+}
+
+export interface ScannerTgReport {
+  botName: 'Scanner TG';
+  status: 'healthy' | 'warning' | 'alert';
+  score: number;
+  lastScanAt: string;
+  nextScheduledScanAt: string;
+  intervalMinutes: number;
+  totalScansCompleted: number;
+  blockedProbesCount: number;
+  rateLimitHitsCount: number;
+  checks: ScannerCheckItem[];
+  recentEvents: ScannerEventRecord[];
 }
 
 export const BOOTSTRAPPED_SUPER_ADMIN_EMAIL = 'hichambarkat04@gmail.com';

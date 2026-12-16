@@ -54,7 +54,7 @@ export function AdminListingsTab({
       <div className="pb-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold text-slate-900">
-            مراقبة الإعلانات (بضائع + روطور فارغ)
+            مراقبة الإعلانات (بضائع + روتور فارغ)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             إيقاف أي إعلان مخالف أو وهمي يخفيه فوراً من القائمة العامة للسائقين والتجار.
@@ -118,7 +118,7 @@ export function AdminListingsTab({
                       {formatWilayaLabel(item.destinationWilayaCode)}
                     </div>
                     <div className="text-slate-500 mt-0.5">
-                      {item.kind === 'empty_return' ? 'روطور فارغ' : 'طلب بضاعة'} ·{' '}
+                      {item.kind === 'empty_return' ? 'روتور فارغ' : 'طلب بضاعة'} ·{' '}
                       {TRUCK_TYPE_MAP[item.truckType].shortAr} ({formatArabicTons(item.weightTons)})
                     </div>
                   </td>
