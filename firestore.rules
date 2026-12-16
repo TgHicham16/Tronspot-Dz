@@ -1,0 +1,807 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'hichambarkat04@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.status == 'active'
+        );
+    }
+
+    function isValidWilaya(code) {
+      return code is string && code.size() == 2 && code.matches('^[0-5][0-9]$');
+    }
+
+    function isValidTruckType(t) {
+      return t is string && t in [
+        'harbin',
+        'fourgon',
+        'camion_2_5t',
+        'frigo',
+        'plateau',
+        'semi_remorque',
+        'benne',
+        'grue'
+      ];
+    }
+
+    function isValidPhone(p) {
+      return p is string && p.size() >= 9 && p.size() <= 20 && p.matches('^[0-9+\\s\\-]{9,20}$');
+    }
+
+    // Validation Blueprints (Called on both Create and Update)
+    function isValidUserPublicProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'role',
+        'currentWilayaCode',
+        'isVerified',
+        'verificationStatus',
+        'ratingAvg',
+        'ratingCount',
+        'completedTrips',
+        'disclaimerAccepted',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'role',
+        'currentWilayaCode',
+        'truckType',
+        'truckCapacityTons',
+        'truckPlatePrefix',
+        'operatingWilayas',
+        'isVerified',
+        'verificationStatus',
+        'verificationMethod',
+        'kycScore',
+        'kycReceipt',
+        'ratingAvg',
+        'ratingCount',
+        'completedTrips',
+        'disclaimerAccepted',
+        'isSuspended',
+        'suspensionReason',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
+      && data.role is string && data.role in ['shipper', 'carrier', 'both']
+      && isValidWilaya(data.currentWilayaCode)
+      && (!('truckType' in data) || isValidTruckType(data.truckType))
+      && (!('truckCapacityTons' in data) || (data.truckCapacityTons is number && data.truckCapacityTons >= 0.5 && data.truckCapacityTons <= 100))
+      && (!('truckPlatePrefix' in data) || (data.truckPlatePrefix is string && data.truckPlatePrefix.size() <= 20))
+      && (!('operatingWilayas' in data) || (data.operatingWilayas is list && data.operatingWilayas.size() <= 10 && (data.operatingWilayas.size() == 0 || isValidWilaya(data.operatingWilayas[0]))))
+      && data.isVerified is bool
+      && data.verificationStatus is string && data.verificationStatus in ['none', 'pending', 'verified']
+      && (!('verificationMethod' in data) || (data.verificationMethod is string && data.verificationMethod in ['none', 'auto_cni', 'auto_cni_cg', 'manual_admin']))
+      && (!('kycScore' in data) || (data.kycScore is number && data.kycScore >= 0 && data.kycScore <= 100))
+      && (!('kycReceipt' in data) || (data.kycReceipt is string && data.kycReceipt.size() <= 120))
+      && data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5
+      && data.ratingCount is number && data.ratingCount >= 0
+      && data.completedTrips is number && data.completedTrips >= 0
+      && data.disclaimerAccepted is bool
+      && (!('isSuspended' in data) || data.isSuspended is bool)
+      && (!('suspensionReason' in data) || (data.suspensionReason is string && data.suspensionReason.size() <= 200))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['uid', 'phone', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'phone', 'email', 'idDocReference', 'updatedAt'])
+      && isValidId(data.uid)
+      && data.uid == request.auth.uid
+      && isValidPhone(data.phone)
+      && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+      && (!('idDocReference' in data) || (data.idDocReference is string && data.idDocReference.size() <= 80))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'ownerName',
+        'ownerVerified',
+        'ownerRating',
+        'kind',
+        'title',
+        'description',
+        'originWilayaCode',
+        'destinationWilayaCode',
+        'truckType',
+        'weightTons',
+        'needsLoaders',
+        'departureDate',
+        'status',
+        'visibility',
+        'offersCount',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'ownerName',
+        'ownerVerified',
+        'ownerRating',
+        'kind',
+        'title',
+        'description',
+        'originWilayaCode',
+        'originCommune',
+        'destinationWilayaCode',
+        'destinationCommune',
+        'truckType',
+        'weightTons',
+        'needsLoaders',
+        'suggestedPriceDzd',
+        'departureDate',
+        'status',
+        'agreedPartnerId',
+        'visibility',
+        'offersCount',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 60
+      && data.ownerVerified is bool
+      && data.ownerRating is number && data.ownerRating >= 0 && data.ownerRating <= 5
+      && data.kind is string && data.kind in ['freight', 'empty_return']
+      && data.title is string && data.title.size() >= 4 && data.title.size() <= 100
+      && data.description is string && data.description.size() >= 10 && data.description.size() <= 600
+      && isValidWilaya(data.originWilayaCode)
+      && (!('originCommune' in data) || (data.originCommune is string && data.originCommune.size() <= 60))
+      && isValidWilaya(data.destinationWilayaCode)
+      && (!('destinationCommune' in data) || (data.destinationCommune is string && data.destinationCommune.size() <= 60))
+      && isValidTruckType(data.truckType)
+      && data.weightTons is number && data.weightTons >= 0.1 && data.weightTons <= 100
+      && data.needsLoaders is bool
+      && (!('suggestedPriceDzd' in data) || (data.suggestedPriceDzd is number && data.suggestedPriceDzd >= 0 && data.suggestedPriceDzd <= 5000000))
+      && data.departureDate is string && data.departureDate.size() >= 4 && data.departureDate.size() <= 30
+      && data.status is string && data.status in ['open', 'agreed', 'completed', 'cancelled']
+      && (!('agreedPartnerId' in data) || isValidId(data.agreedPartnerId))
+      && data.visibility == 'public'
+      && data.offersCount is number && data.offersCount >= 0 && data.offersCount <= 10000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll([
+        'listingId',
+        'listingTitle',
+        'listingKind',
+        'ownerId',
+        'ownerName',
+        'bidderId',
+        'bidderName',
+        'participantIds',
+        'proposedPriceDzd',
+        'dealStatus',
+        'ownerRated',
+        'bidderRated',
+        'lastMessageText',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'listingId',
+        'listingTitle',
+        'listingKind',
+        'ownerId',
+        'ownerName',
+        'bidderId',
+        'bidderName',
+        'participantIds',
+        'proposedPriceDzd',
+        'availabilityNote',
+        'ownerSharedPhone',
+        'bidderSharedPhone',
+        'dealStatus',
+        'ownerRated',
+        'bidderRated',
+        'cancelReason',
+        'lastMessageText',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.listingId)
+      && data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100
+      && data.listingKind is string && data.listingKind in ['freight', 'empty_return']
+      && isValidId(data.ownerId)
+      && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60
+      && isValidId(data.bidderId)
+      && data.bidderName is string && data.bidderName.size() >= 1 && data.bidderName.size() <= 60
+      && data.ownerId != data.bidderId
+      && data.participantIds is list
+      && data.participantIds.size() == 2
+      && data.participantIds[0] == data.ownerId
+      && data.participantIds[1] == data.bidderId
+      && data.proposedPriceDzd is number && data.proposedPriceDzd >= 500 && data.proposedPriceDzd <= 5000000
+      && (!('availabilityNote' in data) || (data.availabilityNote is string && data.availabilityNote.size() <= 200))
+      && (!('ownerSharedPhone' in data) || isValidPhone(data.ownerSharedPhone))
+      && (!('bidderSharedPhone' in data) || isValidPhone(data.bidderSharedPhone))
+      && data.dealStatus is string && data.dealStatus in ['negotiating', 'owner_confirmed', 'confirmed', 'rated', 'cancelled']
+      && data.ownerRated is bool
+      && data.bidderRated is bool
+      && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() >= 5 && data.cancelReason.size() <= 240))
+      && data.lastMessageText is string && data.lastMessageText.size() >= 1 && data.lastMessageText.size() <= 300
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'text', 'messageType', 'createdAt'])
+      && data.keys().hasOnly(['senderId', 'senderName', 'text', 'messageType', 'createdAt'])
+      && isValidId(data.senderId)
+      && data.senderId == request.auth.uid
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+      && data.messageType is string && data.messageType in ['text', 'offer', 'system']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidRating(data) {
+      return data.keys().hasAll([
+        'conversationId',
+        'listingId',
+        'fromUserId',
+        'fromUserName',
+        'toUserId',
+        'stars',
+        'comment',
+        'punctualityOk',
+        'visibility',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'conversationId',
+        'listingId',
+        'fromUserId',
+        'fromUserName',
+        'toUserId',
+        'stars',
+        'comment',
+        'punctualityOk',
+        'visibility',
+        'createdAt'
+      ])
+      && isValidId(data.conversationId)
+      && isValidId(data.listingId)
+      && isValidId(data.fromUserId)
+      && data.fromUserId == request.auth.uid
+      && data.fromUserName is string && data.fromUserName.size() >= 1 && data.fromUserName.size() <= 60
+      && isValidId(data.toUserId)
+      && data.toUserId != data.fromUserId
+      && data.stars is number && data.stars >= 1 && data.stars <= 5
+      && data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 300
+      && data.punctualityOk is bool
+      && data.visibility == 'public'
+      && data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+        'reporterId',
+        'targetListingId',
+        'targetUserId',
+        'reason',
+        'details',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'reporterId',
+        'targetListingId',
+        'targetUserId',
+        'reason',
+        'details',
+        'status',
+        'resolvedBy',
+        'createdAt'
+      ])
+      && isValidId(data.reporterId)
+      && isValidId(data.targetListingId)
+      && isValidId(data.targetUserId)
+      && data.reason is string && data.reason in ['fake_listing', 'no_show', 'spam', 'harassment', 'other']
+      && data.details is string && data.details.size() >= 5 && data.details.size() <= 400
+      && (!('status' in data) || (data.status is string && data.status in ['open', 'resolved', 'dismissed']))
+      && (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 120))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll([
+        'name',
+        'email',
+        'role',
+        'regionScope',
+        'permissions',
+        'status',
+        'addedBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'name',
+        'email',
+        'role',
+        'regionScope',
+        'permissions',
+        'status',
+        'addedBy',
+        'createdAt',
+        'updatedAt'
+      ])
+      && (!('uid' in data) || isValidId(data.uid))
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+      && data.role is string && data.role in ['super_admin', 'operations_manager', 'verifier', 'moderator', 'support']
+      && data.regionScope is string && data.regionScope.size() >= 2 && data.regionScope.size() <= 120
+      && data.permissions is list && data.permissions.size() >= 1 && data.permissions.size() <= 6
+      && data.status is string && data.status in ['active', 'suspended']
+      && data.addedBy is string && data.addedBy.size() >= 2 && data.addedBy.size() <= 120
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll([
+        'mandatoryRatingEnabled',
+        'hidePhonesByDefault',
+        'freeLaunchMode',
+        'announcementBanner',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'mandatoryRatingEnabled',
+        'hidePhonesByDefault',
+        'freeLaunchMode',
+        'autoKycEnabled',
+        'announcementBanner',
+        'updatedAt'
+      ])
+      && data.mandatoryRatingEnabled is bool
+      && data.hidePhonesByDefault is bool
+      && data.freeLaunchMode is bool
+      && (!('autoKycEnabled' in data) || data.autoKycEnabled is bool)
+      && data.announcementBanner is string && data.announcementBanner.size() <= 180
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'actorName',
+        'actorEmail',
+        'actionLabel',
+        'targetLabel',
+        'category',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'actorName',
+        'actorEmail',
+        'actionLabel',
+        'targetLabel',
+        'category',
+        'createdAt'
+      ])
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60
+      && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 120
+      && data.actionLabel is string && data.actionLabel.size() >= 2 && data.actionLabel.size() <= 160
+      && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 160
+      && data.category is string && data.category in ['team', 'listing', 'user', 'report', 'settings']
+      && data.createdAt is timestamp;
+    }
+
+    // 1. Public User Profiles (Zero PII)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPublicProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().isVerified == false
+        && incoming().verificationStatus == 'none'
+        && !('isSuspended' in incoming())
+        && incoming().ratingCount == 0
+        && incoming().completedTrips == 0
+        && incoming().disclaimerAccepted == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().ratingAvg == existing().ratingAvg
+            && incoming().ratingCount == existing().ratingCount
+            && incoming().completedTrips == existing().completedTrips
+            && (
+              // Action 1: Update Wilaya Location Only
+              (
+                incoming().isVerified == existing().isVerified
+                && incoming().diff(existing()).affectedKeys().hasOnly(['currentWilayaCode', 'updatedAt'])
+              )
+              ||
+              // Action 2: Update Profile, Truck Specs & Request Manual Verification
+              (
+                incoming().isVerified == existing().isVerified
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'role',
+                  'currentWilayaCode',
+                  'truckType',
+                  'truckCapacityTons',
+                  'truckPlatePrefix',
+                  'operatingWilayas',
+                  'verificationStatus',
+                  'updatedAt'
+                ])
+                && incoming().verificationStatus in [existing().verificationStatus, 'pending']
+              )
+              ||
+              // Action 3: Complete Automatic Document Verification with signed server receipt
+              (
+                incoming().isVerified == true
+                && incoming().verificationStatus == 'verified'
+                && incoming().verificationMethod in ['auto_cni', 'auto_cni_cg']
+                && incoming().kycScore >= 75
+                && incoming().kycReceipt.matches('^kyc_v1_[a-z_]+_[a-f0-9]{32}$')
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'role',
+                  'currentWilayaCode',
+                  'truckPlatePrefix',
+                  'isVerified',
+                  'verificationStatus',
+                  'verificationMethod',
+                  'kycScore',
+                  'kycReceipt',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+          ||
+          (
+            // Admin Override: Approve/Revoke KYC Verification or Blacklist/Unban Account
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isVerified',
+              'verificationStatus',
+              'isSuspended',
+              'suspensionReason',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // 2. Owner-Only Private PII Contact Subcollection (Law 18-07)
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'contact'
+          && isValidUserPrivateContact(incoming())
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'contact'
+          && isValidUserPrivateContact(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'email', 'idDocReference', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+
+    // 3. Public Marketplace Listings (Freight & Empty Returns, Zero Phone Numbers)
+    match /listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) && resource.data.visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().offersCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && (
+              // Action 1: Owner updates listing status / deal agreement
+              (
+                existing().ownerId == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'agreedPartnerId', 'updatedAt'])
+              )
+              ||
+              // Action 2: Verified bidder increments offersCount by exactly 1
+              (
+                existing().ownerId != request.auth.uid
+                && existing().status == 'open'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['offersCount', 'updatedAt'])
+                && incoming().offersCount == existing().offersCount + 1
+              )
+            )
+          )
+          ||
+          // Action 3: Active Admin moderates listing status or owner verification badge
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerVerified', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(listingId)
+        && (
+          (existing().ownerId == request.auth.uid && existing().status == 'open')
+          || isAdmin()
+        );
+    }
+
+    // 4. Private 1-to-1 Conversations (Negotiation, Phone Consent, Deal Locking)
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn()
+        && isValidId(conversationId)
+        && request.auth.uid in resource.data.participantIds;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isVerifiedUser()
+        && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && incoming().bidderId == request.auth.uid
+        && incoming().dealStatus == 'negotiating'
+        && incoming().ownerRated == false
+        && incoming().bidderRated == false
+        && !('ownerSharedPhone' in incoming())
+        && !('bidderSharedPhone' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/listings/$(incoming().listingId))
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.ownerId == incoming().ownerId;
+
+      allow update: if isVerifiedUser()
+        && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && request.auth.uid in existing().participantIds
+        && incoming().listingId == existing().listingId
+        && incoming().ownerId == existing().ownerId
+        && incoming().bidderId == existing().bidderId
+        && incoming().participantIds == existing().participantIds
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().dealStatus != 'rated'
+        && existing().dealStatus != 'cancelled'
+        && (
+          // Action 1: Update last message preview on chat send
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'updatedAt'])
+          ||
+          // Action 2: Owner shares ONLY ownerSharedPhone
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['ownerSharedPhone', 'lastMessageText', 'updatedAt'])
+          )
+          ||
+          // Action 3: Bidder shares ONLY bidderSharedPhone
+          (
+            existing().bidderId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['bidderSharedPhone', 'lastMessageText', 'updatedAt'])
+          )
+          ||
+          // Action 4: Confirm deal (owner or bidder confirms agreement)
+          (
+            existing().dealStatus == 'negotiating'
+            && incoming().dealStatus == 'confirmed'
+            && (
+              (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['dealStatus', 'ownerSharedPhone', 'lastMessageText', 'updatedAt']))
+              || (existing().bidderId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['dealStatus', 'bidderSharedPhone', 'lastMessageText', 'updatedAt']))
+            )
+          )
+          ||
+          // Action 5: Mark mandatory rating submitted (only own rating flag)
+          (
+            existing().dealStatus == 'confirmed'
+            && incoming().dealStatus in ['confirmed', 'rated']
+            && (incoming().dealStatus != 'rated' || (incoming().ownerRated && incoming().bidderRated))
+            && (
+              (existing().ownerId == request.auth.uid && incoming().ownerRated == true && incoming().bidderRated == existing().bidderRated && incoming().diff(existing()).affectedKeys().hasOnly(['ownerRated', 'dealStatus', 'updatedAt']))
+              || (existing().bidderId == request.auth.uid && incoming().bidderRated == true && incoming().ownerRated == existing().ownerRated && incoming().diff(existing()).affectedKeys().hasOnly(['bidderRated', 'dealStatus', 'updatedAt']))
+            )
+          )
+          ||
+          // Action 6: Cancel deal with mandatory reason
+          (
+            existing().dealStatus in ['negotiating', 'confirmed']
+            && incoming().dealStatus == 'cancelled'
+            && 'cancelReason' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dealStatus', 'cancelReason', 'lastMessageText', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // 5. Messages Subcollection (Master Gate checks Parent Conversation, supports atomic batch creation via existsAfter)
+      match /messages/{messageId} {
+        function isExistingParticipant() {
+          return isSignedIn()
+            && exists(/databases/$(database)/documents/conversations/$(conversationId))
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        }
+
+        function isParticipantAfterBatch() {
+          return isSignedIn()
+            && existsAfter(/databases/$(database)/documents/conversations/$(conversationId))
+            && request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        }
+
+        allow get: if isValidId(conversationId) && isValidId(messageId) && isExistingParticipant();
+        allow list: if isValidId(conversationId) && isExistingParticipant();
+
+        allow create: if isVerifiedUser()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().createdAt == request.time
+          && isParticipantAfterBatch();
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 6. Verified Public Ratings (Strictly tied to confirmed conversation)
+    match /ratings/{ratingId} {
+      allow get: if isSignedIn() && isValidId(ratingId) && resource.data.visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(ratingId)
+        && isValidRating(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/conversations/$(incoming().conversationId))
+        && request.auth.uid in get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.participantIds
+        && get(/databases/$(database)/documents/conversations/$(incoming().conversationId)).data.dealStatus == 'confirmed';
+
+      allow update, delete: if false;
+    }
+
+    // 7. Confidential Abuse & No-Show Reports
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (resource.data.reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/listings/$(incoming().targetListingId));
+
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterId == existing().reporterId
+        && incoming().targetListingId == existing().targetListingId
+        && incoming().targetUserId == existing().targetUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedBy']);
+
+      allow delete: if false;
+    }
+
+    // 8. Project Team & Admin Roster (Managed strictly by Bootstrapped Super Admin)
+    match /admins/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == memberId));
+      allow list: if isAdmin();
+
+      allow create: if isSuperAdmin()
+        && isValidId(memberId)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSuperAdmin()
+        && isValidId(memberId)
+        && isValidAdminMember(incoming())
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'regionScope', 'permissions', 'status', 'uid', 'updatedAt']);
+
+      allow delete: if isSuperAdmin() && isValidId(memberId);
+    }
+
+    // 9. Global Platform Policy Settings
+    match /settings/{docId} {
+      allow get: if isSignedIn() && docId == 'platform';
+      allow list: if false;
+
+      allow create, update: if isAdmin()
+        && docId == 'platform'
+        && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // 10. Immutable Administrative Audit Trail
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}

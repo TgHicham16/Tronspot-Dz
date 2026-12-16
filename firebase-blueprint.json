@@ -1,0 +1,646 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public profile for a Tronspot Dz shipper or carrier (zero PII: no email or phone).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["shipper", "carrier", "both"]
+        },
+        "currentWilayaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^[0-5][0-9]$"
+        },
+        "truckType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "truckCapacityTons": {
+          "type": "number"
+        },
+        "truckPlatePrefix": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "operatingWilayas": {
+          "type": "array"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["none", "pending", "verified"]
+        },
+        "verificationMethod": {
+          "type": "string",
+          "enum": ["none", "auto_cni", "auto_cni_cg", "manual_admin"]
+        },
+        "kycScore": {
+          "type": "number"
+        },
+        "kycReceipt": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ratingAvg": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "number"
+        },
+        "completedTrips": {
+          "type": "number"
+        },
+        "disclaimerAccepted": {
+          "type": "boolean"
+        },
+        "isSuspended": {
+          "type": "boolean"
+        },
+        "suspensionReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "currentWilayaCode",
+        "isVerified",
+        "verificationStatus",
+        "ratingAvg",
+        "ratingCount",
+        "completedTrips",
+        "disclaimerAccepted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Strictly owner-only PII subdocument holding phone number, email, and verification request note (Law 18-07 compliance).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\s\\-]{9,20}$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "idDocReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "phone", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Public freight shipment request or driver empty-return (Retour a vide) announcement. Contains zero phone numbers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "ownerVerified": {
+          "type": "boolean"
+        },
+        "ownerRating": {
+          "type": "number"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["freight", "empty_return"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "originWilayaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^[0-5][0-9]$"
+        },
+        "originCommune": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "destinationWilayaCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2,
+          "pattern": "^[0-5][0-9]$"
+        },
+        "destinationCommune": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "truckType": {
+          "type": "string",
+          "enum": [
+            "harbin",
+            "fourgon",
+            "camion_2_5t",
+            "frigo",
+            "plateau",
+            "semi_remorque",
+            "benne",
+            "grue"
+          ]
+        },
+        "weightTons": {
+          "type": "number"
+        },
+        "needsLoaders": {
+          "type": "boolean"
+        },
+        "suggestedPriceDzd": {
+          "type": "number"
+        },
+        "departureDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "agreed", "completed", "cancelled"]
+        },
+        "agreedPartnerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "offersCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "ownerVerified",
+        "ownerRating",
+        "kind",
+        "title",
+        "description",
+        "originWilayaCode",
+        "destinationWilayaCode",
+        "truckType",
+        "weightTons",
+        "needsLoaders",
+        "departureDate",
+        "status",
+        "visibility",
+        "offersCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Private 1-to-1 negotiation thread between listing owner and bidder with explicit phone-sharing consent and deal locking.",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "listingTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "listingKind": {
+          "type": "string",
+          "enum": ["freight", "empty_return"]
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bidderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bidderName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "participantIds": {
+          "type": "array"
+        },
+        "proposedPriceDzd": {
+          "type": "number"
+        },
+        "availabilityNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ownerSharedPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "bidderSharedPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "dealStatus": {
+          "type": "string",
+          "enum": ["negotiating", "owner_confirmed", "confirmed", "rated", "cancelled"]
+        },
+        "ownerRated": {
+          "type": "boolean"
+        },
+        "bidderRated": {
+          "type": "boolean"
+        },
+        "cancelReason": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "listingId",
+        "listingTitle",
+        "listingKind",
+        "ownerId",
+        "ownerName",
+        "bidderId",
+        "bidderName",
+        "participantIds",
+        "proposedPriceDzd",
+        "dealStatus",
+        "ownerRated",
+        "bidderRated",
+        "lastMessageText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a private conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "messageType": {
+          "type": "string",
+          "enum": ["text", "offer", "system"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "senderName", "text", "messageType", "createdAt"]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "Mandatory post-deal rating for a shipper or carrier tied to a confirmed conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "listingId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUserName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "toUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "punctualityOk": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "conversationId",
+        "listingId",
+        "fromUserId",
+        "fromUserName",
+        "toUserId",
+        "stars",
+        "comment",
+        "punctualityOk",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "User abuse / no-show / fake-listing report for platform cleanliness.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetListingId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["fake_listing", "no_show", "spam", "harassment", "other"]
+        },
+        "details": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "resolvedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reporterId", "targetListingId", "targetUserId", "reason", "details", "createdAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized project team collaborator with granular RBAC role and permissions.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "operations_manager", "verifier", "moderator", "support"]
+        },
+        "regionScope": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "permissions": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "role", "regionScope", "permissions", "status", "addedBy", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global platform configuration controlled by admins (mandatory ratings, phone privacy, launch banner).",
+      "type": "object",
+      "properties": {
+        "mandatoryRatingEnabled": {
+          "type": "boolean"
+        },
+        "hidePhonesByDefault": {
+          "type": "boolean"
+        },
+        "freeLaunchMode": {
+          "type": "boolean"
+        },
+        "autoKycEnabled": {
+          "type": "boolean"
+        },
+        "announcementBanner": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["mandatoryRatingEnabled", "hidePhonesByDefault", "freeLaunchMode", "announcementBanner", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable chronological log of administrative actions.",
+      "type": "object",
+      "properties": {
+        "actorName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "actionLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "targetLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["team", "listing", "user", "report", "settings"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["actorName", "actorEmail", "actionLabel", "targetLabel", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public shipper/carrier profile without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Owner-only private contact info and verification reference."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Public freight shipment requests and driver empty-return announcements."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private 1-to-1 negotiation threads with phone sharing consent and deal confirmation."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Private chat messages strictly scoped to conversation participants."
+    },
+    "/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/Rating" },
+      "description": "Verified post-deal ratings visible on user profiles."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Platform abuse and no-show reports readable only by reporter or admin."
+    },
+    "/admins/{memberId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Project collaborators and team members managed exclusively by the Super Admin."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global platform policy settings (docId == 'platform') readable by signed-in users and writable only by admins."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable administrative audit trail readable and append-only by verified admins."
+    }
+  }
+}
